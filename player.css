@@ -1,0 +1,200 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: #07090F; color: #F1F5F9; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+.hidden { display: none !important; }
+.rp-stage {
+  position: relative; width: 100%; height: 100%;
+  overflow: hidden; background: #0B0D14; outline: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.rp-bg {
+  position: absolute; inset: 0; background-size: cover; background-position: center;
+  background-repeat: no-repeat; transition: opacity 0.45s ease;
+}
+#rp-bg-back { z-index: 1; }
+#rp-bg-front { z-index: 2; opacity: 1; }
+.rp-flash {
+  position: absolute; inset: 0; z-index: 18; background: #FFFFFF;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.rp-stage.shake { animation: rp-shake 0.36s cubic-bezier(.36,.07,.19,.97); }
+@keyframes rp-shake {
+  0%,100%{ transform: translate(0,0); }
+  20%{ transform: translate(-8px, 4px); }
+  40%{ transform: translate(7px, -5px); }
+  60%{ transform: translate(-6px, 3px); }
+  80%{ transform: translate(4px, -2px); }
+}
+
+/* Sprites */
+.rp-sprites {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
+}
+.rp-sprite {
+  position: absolute; bottom: 0; height: 88%; max-width: 72%;
+  object-fit: contain; transform-origin: bottom center;
+  transition: left 0.35s ease, transform 0.3s ease, opacity 0.35s ease, filter 0.25s ease;
+  filter: drop-shadow(0 12px 24px rgba(0,0,0,0.45));
+}
+.rp-sprite.pos-left { left: 22%; transform: translateX(-50%); }
+.rp-sprite.pos-center { left: 50%; transform: translateX(-50%); }
+.rp-sprite.pos-right { left: 78%; transform: translateX(-50%); }
+.rp-sprite.dim { filter: brightness(0.68) saturate(0.85) drop-shadow(0 12px 24px rgba(0,0,0,0.45)); }
+.rp-sprite.speak { transform: translateX(-50%) scale(1.025); }
+
+/* Centered narration card */
+.rp-centered {
+  position: absolute; inset: 0; z-index: 16;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 28px;
+  background: rgba(8, 10, 18, 0.72); backdrop-filter: blur(8px);
+  font-size: clamp(18px, 3.2vw, 26px); line-height: 1.5; font-weight: 600;
+  color: #F8FAFC; cursor: pointer;
+}
+
+/* Title overlay */
+.rp-title {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: radial-gradient(circle at 30% 20%, rgba(124,92,252,0.28), transparent 52%),
+              radial-gradient(circle at 80% 80%, rgba(34,211,238,0.22), transparent 52%),
+              rgba(8, 11, 18, 0.82);
+  backdrop-filter: blur(10px);
+}
+.rp-title-card {
+  width: min(460px, 100%); padding: 28px 24px; border-radius: 24px;
+  background: rgba(18, 22, 34, 0.88);
+  border: 1px solid rgba(148, 163, 255, 0.25);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  text-align: center;
+}
+.rp-title-badge {
+  display: inline-block; padding: 5px 12px; border-radius: 999px;
+  font-size: 11px; letter-spacing: 0.14em; font-weight: 700;
+  color: #22D3EE; background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.35); margin-bottom: 14px;
+}
+.rp-title-card h1 {
+  margin: 0 0 10px; font-size: clamp(22px, 4.8vw, 32px); line-height: 1.2;
+}
+.rp-title-card p { margin: 0 0 22px; color: #94A3B8; font-size: 14px; }
+.rp-title-actions { display: flex; flex-direction: column; gap: 10px; }
+
+.rp-btn {
+  min-height: 48px; padding: 0 18px; border-radius: 14px; border: 0;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.rp-btn:active { transform: scale(0.97); }
+.rp-btn-primary {
+  background: linear-gradient(135deg, #7C5CFC, #22D3EE); color: #0B0D14;
+}
+.rp-btn-ghost {
+  background: rgba(255,255,255,0.08); color: #E2E8F0;
+  border: 1px solid rgba(148,163,184,0.25);
+}
+
+/* Main Dialogue UI */
+.rp-ui {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
+  padding: 0 12px max(10px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+}
+.rp-choices {
+  width: min(720px, 100%); display: flex; flex-direction: column; gap: 9px;
+  margin-bottom: 6px; z-index: 25;
+}
+.rp-choice-btn {
+  width: 100%; min-height: 48px; padding: 12px 18px; border-radius: 14px;
+  background: rgba(15, 20, 36, 0.92); color: #F1F5F9;
+  border: 1.5px solid rgba(124, 92, 252, 0.65);
+  font-size: clamp(14px, 2.4vw, 16px); font-weight: 600; text-align: center;
+  cursor: pointer; backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+}
+.rp-choice-btn:active { transform: scale(0.98); background: rgba(124, 92, 252, 0.35); }
+
+.rp-dialog {
+  position: relative; width: min(860px, 100%); min-height: 112px;
+  padding: 20px 18px 16px; border-radius: 18px;
+  background: rgba(11, 14, 24, 0.86);
+  border: 1px solid rgba(148, 163, 255, 0.28);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  cursor: pointer;
+}
+.rp-speaker {
+  position: absolute; top: -16px; left: 16px;
+  padding: 4px 14px; border-radius: 10px;
+  background: #14192A; border: 1px solid rgba(148, 163, 255, 0.4);
+  font-size: 14px; font-weight: 700; letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+}
+.rp-text {
+  font-size: clamp(14px, 2.5vw, 18px); line-height: 1.5; color: #F1F5F9;
+  min-height: 54px; padding-right: 16px; user-select: text;
+}
+.rp-next-dot {
+  position: absolute; right: 14px; bottom: 8px;
+  font-size: 16px; color: #22D3EE; animation: rp-bounce 1s infinite;
+}
+@keyframes rp-bounce {
+  0%,100%{ transform: translateY(0); opacity: 0.6; }
+  50%{ transform: translateY(4px); opacity: 1; }
+}
+
+.rp-quickbar {
+  width: min(860px, 100%); display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap;
+  overflow-x: auto; padding-bottom: 2px;
+}
+.rp-quickbar button {
+  flex: 1; min-width: 46px; min-height: 36px; border-radius: 10px;
+  background: rgba(15, 20, 34, 0.8); color: #CBD5E1;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.rp-quickbar button.active {
+  background: rgba(124, 92, 252, 0.35); color: #FFFFFF; border-color: #7C5CFC;
+}
+
+/* Modal */
+.rp-modal {
+  position: absolute; inset: 0; z-index: 40;
+  background: rgba(6, 8, 14, 0.78); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.rp-modal-card {
+  width: min(560px, 100%); max-height: 86vh; display: flex; flex-direction: column;
+  border-radius: 20px; background: #121622;
+  border: 1px solid rgba(148, 163, 255, 0.28); overflow: hidden;
+}
+.rp-modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid rgba(148,163,184,0.16);
+}
+.rp-modal-head h2 { margin: 0; font-size: 17px; }
+.rp-icon-btn {
+  width: 38px; height: 38px; border-radius: 10px; border: 0;
+  background: rgba(255,255,255,0.08); color: #E2E8F0; font-size: 16px; cursor: pointer;
+}
+.rp-modal-body { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.rp-slot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border-radius: 14px;
+  background: #1A2033; border: 1px solid rgba(148,163,184,0.2);
+}
+.rp-slot-info { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+.rp-slot-info strong { font-size: 14px; color: #F1F5F9; }
+.rp-slot-info span { font-size: 12px; color: #94A3B8; }
+.rp-log-entry { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); }
+.rp-log-entry strong { display: block; font-size: 13px; margin-bottom: 2px; }
+.rp-range-row { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #CBD5E1; }
+.rp-range-row input { width: 100%; accent-color: #7C5CFC; }
+.rp-error-box {
+  padding: 12px; border-radius: 12px; background: rgba(239,68,68,0.14);
+  border: 1px solid rgba(239,68,68,0.45); color: #FCA5A5; font-size: 13px;
+  white-space: pre-wrap; font-family: monospace;
+}

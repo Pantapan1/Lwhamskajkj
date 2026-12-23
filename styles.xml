@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RenPocket" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#0B0D14</item>
+        <item name="android:statusBarColor">#121622</item>
+        <item name="android:navigationBarColor">#121622</item>
+    </style>
+    <style name="Theme.RenPocketPlayer" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">#07090F</item>
+        <item name="android:statusBarColor">#07090F</item>
+        <item name="android:navigationBarColor">#07090F</item>
+    </style>
+</resources>

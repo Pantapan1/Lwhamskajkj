@@ -1,0 +1,20 @@
+{
+  "id": "demo_sunset",
+  "title": "Последний рейс до заката",
+  "packageId": "com.renpocket.demo.sunset",
+  "version": "1.0.0",
+  "author": "RenPocket Studio",
+  "entryScript": "demo_script.rpy",
+  "startLabel": "start",
+  "icon": "app_icon.png",
+  "orientation": "landscape",
+  "accentColor": "#7C5CFC",
+  "createdAt": "2026-12-23T06:00:00Z",
+  "assets": [
+    "demo_bg_room.png",
+    "demo_bg_rooftop.png",
+    "demo_char_rin_happy.png",
+    "demo_char_rin_think.png",
+    "app_icon.png"
+  ]
+}
