@@ -263,14 +263,33 @@
     }
   }
 
+  function guessTitleAction(el) {
+    if (el.action && el.action !== 'none') return el.action;
+    const k = String(el.text || el.name || '').trim().toLowerCase();
+    if (/^(начать|start|start button|play)$/.test(k)) return 'start';
+    if (/^(продолжить|continue)$/.test(k)) return 'continue';
+    if (/^(загрузить|load|load button)$/.test(k)) return 'load';
+    if (/^(галерея|gallery|gallery button)$/.test(k)) return 'gallery';
+    if (/^(настройки|options|options button|settings)$/.test(k)) return 'options';
+    return '';
+  }
+
   function renderTitleScreenLayout() {
     const lay = ((st.proj.resources && st.proj.resources.layouts) || []).find((l) => l.id === 'lay_title' || l.type === 'title');
-    if (lay && lay.elements && lay.elements.length && lay.useCustomRuntime) {
+    if (lay && lay.elements && lay.elements.length && lay.useCustomRuntime !== false) {
       elTitleDefault.classList.add('hidden');
       elTitleCustom.classList.remove('hidden');
       elTitleCustom.innerHTML = '';
       const rw = (st.proj.meta && st.proj.meta.width) || 1920;
       const rh = (st.proj.meta && st.proj.meta.height) || 1080;
+      const sw = elStage.clientWidth || window.innerWidth || 800;
+      const scale = Math.max(0.28, Math.min(1.2, sw / rw));
+
+      // Clear meta.cover rooftop if layout defines its own full background image or previewBg!
+      const bgImgEl = lay.elements.find((e) => e.visible !== false && e.type === 'image' && e.src && (e.id === 'et_bg' || (e.w || 0) >= rw * 0.8));
+      if (bgImgEl) applyBg('', 'none', 'none');
+      else if (lay.previewBg) applyBg(lay.previewBg, 'none', 'none');
+
       const renderEl = (el, parent) => {
         if (el.visible === false) return;
         let node;
@@ -278,39 +297,53 @@
           node = document.createElement('div');
           node.style.display = 'flex';
           node.style.flexDirection = el.direction === 'row' ? 'row' : 'column';
-          node.style.gap = (el.gap || 10) + 'px';
+          node.style.gap = Math.max(4, Math.round((el.gap || 10) * scale)) + 'px';
           node.style.alignItems = el.alignItems || 'center';
           node.style.justifyContent = el.justify || 'center';
         } else if (el.type === 'image') {
-          node = document.createElement('img'); node.src = resUrl(el.src);
-          node.style.objectFit = el.objectFit || 'cover'; node.style.pointerEvents = 'none';
+          node = document.createElement('img');
+          node.src = resUrl(el.src);
+          node.style.objectFit = el.objectFit || (el.id === 'et_bg' ? 'cover' : 'contain');
+          node.style.pointerEvents = 'none';
         } else if (el.type === 'button' || el.type === 'text') {
-          const isBtn = Boolean(el.action && el.action !== 'none') || el.type === 'button';
+          const act = guessTitleAction(el);
+          const isBtn = Boolean(act) || el.type === 'button';
           node = document.createElement(isBtn ? 'button' : 'div');
           node.textContent = el.text || el.name;
           if (isBtn) {
             node.style.cursor = 'pointer';
+            node.style.background = el.bgColor || 'transparent';
             node.style.border = el.borderWidth ? (el.borderWidth + 'px solid ' + (el.borderColor || '#555')) : '0';
-            node.onclick = () => runLayoutAction(el.action, el.targetSceneId);
+            node.style.textShadow = '0 2px 8px rgba(0,0,0,0.85)';
+            node.style.letterSpacing = '0.08em';
+            node.style.padding = Math.max(4, Math.round((el.padding || 8) * scale)) + 'px ' + Math.max(10, Math.round((el.padding || 16) * scale * 1.4)) + 'px';
+            if (act === 'continue' && Object.keys(getSaves()).length === 0) node.classList.add('hidden');
+            node.onclick = () => runLayoutAction(act || 'start', el.targetSceneId);
           }
           const css = getTextStyleCss(el.textStyleId);
           Object.keys(css).forEach((k) => { if (css[k]) node.style[k] = css[k]; });
           if (el.color) node.style.color = el.color;
-          if (el.fontSize) node.style.fontSize = Math.max(12, Math.round(el.fontSize * 0.65)) + 'px';
+          if (el.fontSize) node.style.fontSize = Math.max(13, Math.round(el.fontSize * Math.max(0.55, scale))) + 'px';
           if (el.align) node.style.textAlign = el.align;
           if (el.bold) node.style.fontWeight = '700';
-        } else node = document.createElement('div');
+          if (el.italic) node.style.fontStyle = 'italic';
+        } else {
+          node = document.createElement('div');
+        }
         if (parent === elTitleCustom) {
           node.style.position = 'absolute';
-          node.style.left = ((el.x || 960) / rw * 100) + '%';
-          node.style.top = ((el.y || 540) / rh * 100) + '%';
+          const ex = el.x != null ? el.x : rw / 2;
+          const ey = el.y != null ? el.y : rh / 2;
+          node.style.left = (ex / rw * 100) + '%';
+          node.style.top = (ey / rh * 100) + '%';
           node.style.transform = 'translate(-50%,-50%) rotate(' + (el.rotation || 0) + 'deg)';
         }
         if (el.wMode === 'fixed' && el.w) node.style.width = (el.w / rw * 100) + '%';
         if (el.hMode === 'fixed' && el.h) node.style.height = (el.h / rh * 100) + '%';
-        if (el.bgColor) node.style.background = el.bgColor;
+        if (el.bgColor && el.type !== 'button') node.style.background = el.bgColor;
         if (el.borderRadius != null) node.style.borderRadius = el.borderRadius + 'px';
-        if (el.padding != null) node.style.padding = el.padding + 'px';
+        if (el.borderWidth && el.type !== 'button') node.style.border = el.borderWidth + 'px solid ' + (el.borderColor || '#555');
+        if (el.padding != null && el.type !== 'button') node.style.padding = Math.max(2, Math.round(el.padding * scale)) + 'px';
         node.style.opacity = String(el.opacity == null ? 1 : el.opacity);
         parent.appendChild(node);
         (el.children || []).forEach((ch) => renderEl(ch, node));
@@ -501,7 +534,7 @@
     if (ctx) ctx.clearRect(0, 0, elParticles.width, elParticles.height);
   }
   function resizeParticles() { elParticles.width = elStage.clientWidth || 640; elParticles.height = elStage.clientHeight || 360; }
-  window.addEventListener('resize', resizeParticles);
+  window.addEventListener('resize', () => { resizeParticles(); if (st.proj && !elTitle.classList.contains('hidden')) renderTitleScreenLayout(); });
 
   function startParticles(preset) {
     stopParticles(); if (!preset) return;

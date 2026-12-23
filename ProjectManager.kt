@@ -127,12 +127,23 @@ class ProjectManager(private val context: Context) {
         File(getProjectDir(id), File(name).name).delete()
     }
 
-    fun importMedia(projectId: String, uri: Uri, displayName: String): String {
-        val safe = displayName.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "asset_${System.currentTimeMillis()}.png" }
-        val dst = File(getProjectDir(projectId), safe)
+    fun importMedia(projectId: String, uri: Uri, displayName: String, fallbackExt: String = "bin"): String {
+        val dir = getProjectDir(projectId).apply { mkdirs() }
+        val dotIdx = displayName.lastIndexOf('.')
+        val rawBase = if (dotIdx > 0) displayName.substring(0, dotIdx) else displayName
+        val rawExt = if (dotIdx > 0 && dotIdx < displayName.length - 1) displayName.substring(dotIdx + 1) else fallbackExt
+        val cleanExt = rawExt.replace(Regex("[^a-zA-Z0-9]"), "").lowercase().ifBlank { fallbackExt }
+        val cleanBase = rawBase.replace(Regex("[^a-zA-Z0-9_-]"), "_").trim('_')
+        val basePart = if (cleanBase.length >= 2) cleanBase else "asset_${System.currentTimeMillis().toString().takeLast(6)}"
+        var safe = "${basePart}.${cleanExt}"
+        var dst = File(dir, safe)
+        if (dst.exists()) {
+            safe = "${basePart}_${System.currentTimeMillis().toString().takeLast(5)}.${cleanExt}"
+            dst = File(dir, safe)
+        }
         context.contentResolver.openInputStream(uri)?.use { inp ->
             FileOutputStream(dst).use { out -> inp.copyTo(out) }
-        }
+        } ?: throw IllegalStateException("Не удалось открыть выбранный файл")
         return safe
     }
 

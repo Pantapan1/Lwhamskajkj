@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2.2,
+  "schemaVersion": 2.3,
   "meta": {
     "id": "demo_sunset",
     "title": "Последний рейс до заката",
@@ -607,7 +607,8 @@
             "visible": true,
             "children": []
           }
-        ]
+        ],
+        "previewBg": "demo_bg_room.png"
       },
       {
         "id": "lay_adv_av",
@@ -671,7 +672,8 @@
             "visible": true,
             "children": []
           }
-        ]
+        ],
+        "previewBg": "demo_bg_room.png"
       },
       {
         "id": "lay_menu_frag",
@@ -764,7 +766,8 @@
             "visible": true,
             "children": []
           }
-        ]
+        ],
+        "previewBg": "demo_bg_room.png"
       },
       {
         "id": "lay_choice",
@@ -791,13 +794,14 @@
             "visible": true,
             "children": []
           }
-        ]
+        ],
+        "previewBg": "demo_bg_room.png"
       },
       {
         "id": "lay_title",
         "name": "Title",
         "folder": "Default",
-        "type": "universal",
+        "type": "title",
         "isFragment": false,
         "tags": [],
         "elements": [
@@ -816,7 +820,8 @@
             "opacity": 1,
             "src": "demo_bg_rooftop.png",
             "visible": true,
-            "children": []
+            "children": [],
+            "objectFit": "cover"
           },
           {
             "id": "et_title",
@@ -854,7 +859,7 @@
             "children": [
               {
                 "id": "et_b1",
-                "type": "text",
+                "type": "button",
                 "name": "Start Button",
                 "x": 0,
                 "y": 0,
@@ -868,11 +873,12 @@
                 "text": "НАЧАТЬ",
                 "textStyleId": "ts_menu",
                 "visible": true,
-                "children": []
+                "children": [],
+                "action": "start"
               },
               {
                 "id": "et_b2",
-                "type": "text",
+                "type": "button",
                 "name": "Load Button",
                 "x": 0,
                 "y": 64,
@@ -886,11 +892,12 @@
                 "text": "ЗАГРУЗИТЬ",
                 "textStyleId": "ts_menu",
                 "visible": true,
-                "children": []
+                "children": [],
+                "action": "load"
               },
               {
                 "id": "et_b3",
-                "type": "text",
+                "type": "button",
                 "name": "Gallery Button",
                 "x": 0,
                 "y": 128,
@@ -904,11 +911,12 @@
                 "text": "ГАЛЕРЕЯ",
                 "textStyleId": "ts_menu",
                 "visible": true,
-                "children": []
+                "children": [],
+                "action": "gallery"
               },
               {
                 "id": "et_b4",
-                "type": "text",
+                "type": "button",
                 "name": "Options Button",
                 "x": 0,
                 "y": 192,
@@ -922,11 +930,14 @@
                 "text": "НАСТРОЙКИ",
                 "textStyleId": "ts_menu",
                 "visible": true,
-                "children": []
+                "children": [],
+                "action": "options"
               }
             ]
           }
-        ]
+        ],
+        "useCustomRuntime": true,
+        "previewBg": "demo_bg_rooftop.png"
       },
       {
         "id": "lay_menu_page",

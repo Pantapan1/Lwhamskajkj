@@ -6,9 +6,9 @@
   const E = window.RenPocketEngine;
 
   // Map camera state
-  const mapSt = { panX: 40, panY: 30, zoom: 0.78, bound: false };
+  const mapSt = { panX: 40, panY: 30, zoom: 0.78, bound: false, resetPtrs: null };
   // Layout editor state
-  const laySt = { layout: null, selId: null, mode: 'edit', itab: 'basic', undo: [], redo: [], previewBg: 'demo_bg_room.png' };
+  const laySt = { layout: null, selId: null, mode: 'edit', pane: 'tree', undo: [], redo: [], previewBg: 'demo_bg_room.png', saveTimer: null };
 
   function getScene(id) { return (S.proj.scenes || []).find((s) => s.id === id) || null; }
   function getSection(sc, secId) { return sc ? ((sc.sections || []).find((x) => x.id === secId) || sc.sections[0] || null) : null; }
@@ -324,8 +324,12 @@
       if (activePtrs.size < 2) pinchDist = 0;
       if (activePtrs.size === 0) panning = false;
     };
+    const hardReset = () => { clearTimeout(holdTimer); holdRing.classList.add('hidden'); activePtrs.clear(); panning = false; pinchDist = 0; };
+    mapSt.resetPtrs = hardReset;
     vp.addEventListener('pointerup', endPtr);
     vp.addEventListener('pointercancel', endPtr);
+    vp.addEventListener('lostpointercapture', endPtr);
+    window.addEventListener('blur', hardReset);
     vp.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 0.89, e.clientX, e.clientY); }, { passive: false });
 
     // Minimap tap to jump camera
@@ -522,8 +526,10 @@
         if (a.type === 'particles' || a.type === 'spriteSheet') return '<span class="muted-xs">✦</span>';
         return '';
       }).join('');
-      row.innerHTML = '<div class="se-ln">' + (idx + 1) + '</div><div class="se-ltxt ' + (ln.text ? '' : 'empty') + '">' + (ln.text ? E.formatInlineChips(ln.text, S.proj) : '(пустая строка)') + '</div><div class="se-licons">' + icons + '</div>';
-      row.onclick = () => { S.activeLineIdx = idx; refreshSceneEditor(); };
+      const spkObj = ln.speakerId ? (S.proj.characters || []).find((c) => c.id === ln.speakerId) : null;
+      const spkTag = ln.useCustomName && ln.customName ? ('<span class="se-spk-tag">' + E.escapeHtml(ln.customName) + ':</span>') : (spkObj ? ('<span class="se-spk-tag">' + E.escapeHtml(spkObj.name) + ':</span>') : '');
+      row.innerHTML = '<div class="se-ln">' + (idx + 1) + '</div><div class="se-ltxt ' + (ln.text ? '' : 'empty') + '">' + spkTag + (ln.text ? E.formatInlineChips(ln.text, S.proj) : '(нажми, чтобы написать)') + '</div><div class="se-licons">' + icons + '</div>';
+      row.onclick = () => { if (S.activeLineIdx === idx) openInspector('text'); else { S.activeLineIdx = idx; refreshSceneEditor(); } };
       const iconWrap = row.querySelector('.se-licons');
       if (iconWrap && (ln.actions || []).length) { iconWrap.style.cursor = 'pointer'; iconWrap.onclick = (ev) => { ev.stopPropagation(); S.activeLineIdx = idx; refreshSceneEditor(); openActionPicker(); }; }
       listEl.appendChild(row);
@@ -539,6 +545,11 @@
     return { sc, sec, line: sec.lines[S.activeLineIdx] };
   }
 
+  document.getElementById('btn-se-addline').onclick = () => {
+    const ctx = getActiveLine(); if (!ctx) return; S.pushUndo();
+    ctx.sec.lines.splice(S.activeLineIdx + 1, 0, { id: S.uid('ln'), text: '', speakerId: '', useCustomName: false, customName: '', appendPrev: false, layoutId: ctx.sc.layoutId || 'lay_adv', actions: [] });
+    S.activeLineIdx++; S.persistProject(true); refreshSceneEditor(); openInspector('text');
+  };
   document.getElementById('btn-se-batch').onclick = () => {
     S.openSheet('Вставить черновик текстом', '<p class="muted-xs">Каждая непустая строка станет отдельной строкой в разделе:</p><textarea id="bt-area" style="min-height:140px" placeholder="Привет!\nПойдём на крышу..."></textarea>', [
       { label: 'Отмена', onClick: S.closeSheet },
@@ -720,6 +731,7 @@
       body.querySelectorAll('#in-cname-seg button').forEach((b) => { b.onclick = () => { useCustom = b.dataset.v === '1'; body.querySelectorAll('#in-cname-seg button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); document.getElementById('in-cname').classList.toggle('hidden', !useCustom); }; });
       body.querySelectorAll('#in-app-seg button').forEach((b) => { b.onclick = () => { appendPrev = b.dataset.v === '1'; body.querySelectorAll('#in-app-seg button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); }; });
       const ta = document.getElementById('in-txt');
+      ta.oninput = () => { line.text = ta.value; S.persistProject(false); };
       document.getElementById('in-insvar').onclick = () => {
         const html = (S.proj.variables || []).map((v) => '<button class="act-btn" data-vi="' + v.id + '">' + E.escapeHtml(v.name) + '</button>').join('');
         S.openSheet('Вставить переменную', html, []);
@@ -751,7 +763,7 @@
       const trList = S.proj.resources.transforms || [];
       const tVal = act.transform || trList.find((t) => t.id === act.transformId) || { x: 960, y: 540, scaleX: 1, scaleY: 1, anchorX: 0.5, anchorY: 0.5, rotation: 0 };
       body.innerHTML =
-        '<div class="media-card"><div class="media-thumb" style="height:100px"><img id="bg-prev" src="' + S.resUrl(act.file) + '"></div><div class="media-cap"><select id="bg-file">' + imgs + '</select></div></div>' +
+        '<div class="media-card"><div class="media-thumb" style="height:100px"><img id="bg-prev" src="' + S.resUrl(act.file) + '"></div><div class="media-cap row-gap"><select id="bg-file" style="flex:1">' + imgs + '</select><button id="bg-up" class="btn-ghost-xs">↑</button></div></div>' +
         '<div class="lbl">Трансформация</div><div class="seg-group" id="bg-tmode"><button data-m="list" class="' + (act.transformMode !== 'manual' ? 'active' : '') + '">Из списка</button><button data-m="manual" class="' + (act.transformMode === 'manual' ? 'active' : '') + '">Вручную</button></div>' +
         '<select id="bg-tr" class="' + (act.transformMode === 'manual' ? 'hidden' : '') + '">' + trList.map((t) => '<option value="' + t.id + '" ' + (t.id === act.transformId ? 'selected' : '') + '>' + E.escapeHtml(t.name) + '</option>').join('') + '</select>' +
         '<div id="bg-man" class="two-col ' + (act.transformMode === 'manual' ? '' : 'hidden') + '">' +
@@ -763,6 +775,7 @@
         '<div class="btn-row">' + delBtnHtml('bg') + '<button id="bg-apply" class="btn-solid flex-1">Применить</button></div>';
       document.getElementById('bg-flt').value = act.filter || 'none';
       document.getElementById('bg-file').onchange = (e) => { document.getElementById('bg-prev').src = S.resUrl(e.target.value); };
+      document.getElementById('bg-up').onclick = () => S.pickUpload('image/*', 'image:Background', (fname, info) => { S.proj.resources.images.Background.push({ id: S.uid('img'), name: (info && info.prettyName) || fname.replace(/\.\w+$/, ''), file: fname }); act.file = fname; S.persistProject(true); openInspector('bg'); S.toast('Фон загружен'); });
       body.querySelectorAll('#bg-tmode button').forEach((b) => { b.onclick = () => {
         act.transformMode = b.dataset.m; body.querySelectorAll('#bg-tmode button').forEach((x) => x.classList.remove('active')); b.classList.add('active');
         document.getElementById('bg-tr').classList.toggle('hidden', act.transformMode === 'manual');
@@ -789,7 +802,7 @@
       };
       body.innerHTML =
         '<label class="lbl">Персонаж<select id="ch-sel">' + chOpts + '</select></label>' +
-        '<div class="media-card"><div class="media-thumb checker contain" style="height:122px"><img id="ch-prev" src="' + S.resUrl(act.file) + '"></div><div class="media-cap"><select id="ch-spr">' + buildSpOpts(act.charId) + '</select></div></div>' +
+        '<div class="media-card"><div class="media-thumb checker contain" style="height:122px"><img id="ch-prev" src="' + S.resUrl(act.file) + '"></div><div class="media-cap row-gap"><select id="ch-spr" style="flex:1">' + buildSpOpts(act.charId) + '</select><button id="ch-up" class="btn-ghost-xs">↑</button></div></div>' +
         '<div class="lbl">Позиция</div><div class="seg-group" id="ch-tmode"><button data-m="list" class="' + (act.transformMode !== 'manual' ? 'active' : '') + '">Из списка</button><button data-m="manual" class="' + (act.transformMode === 'manual' ? 'active' : '') + '">Вручную</button></div>' +
         '<select id="ch-tr" class="' + (act.transformMode === 'manual' ? 'hidden' : '') + '">' + trList.map((t) => '<option value="' + t.id + '" ' + (t.id === act.transformId ? 'selected' : '') + '>' + E.escapeHtml(t.name) + '</option>').join('') + '</select>' +
         '<div id="ch-man" class="two-col ' + (act.transformMode === 'manual' ? '' : 'hidden') + '">' +
@@ -804,6 +817,7 @@
         if (spSel.value) document.getElementById('ch-prev').src = S.resUrl(spSel.value);
       };
       document.getElementById('ch-spr').onchange = (e) => { document.getElementById('ch-prev').src = S.resUrl(e.target.value); };
+      document.getElementById('ch-up').onclick = () => S.pickUpload('image/png,image/webp', 'sprite', (fname, info) => { const cc = (S.proj.characters || []).find((x) => x.id === document.getElementById('ch-sel').value); if (cc) { cc.sprites.push({ id: S.uid('spr'), name: (info && info.prettyName) || fname.replace(/\.\w+$/, ''), folder: 'По умолчанию', file: fname }); if (!cc.avatar) cc.avatar = fname; } act.file = fname; S.persistProject(true); openInspector('char', _cr.idx); S.toast('Спрайт загружен'); });
       body.querySelectorAll('#ch-tmode button').forEach((b) => { b.onclick = () => {
         act.transformMode = b.dataset.m; body.querySelectorAll('#ch-tmode button').forEach((x) => x.classList.remove('active')); b.classList.add('active');
         document.getElementById('ch-tr').classList.toggle('hidden', act.transformMode === 'manual');
@@ -1109,45 +1123,105 @@
     laySt.redo = [];
   }
 
+  function markTitleCustomActive(lay) {
+    if (lay && (lay.id === 'lay_title' || lay.type === 'title')) {
+      lay.useCustomRuntime = true;
+    }
+  }
+
+  function hasFullBgElement(lay) {
+    const rw = (S.proj.meta && S.proj.meta.width) || 1920;
+    const rh = (S.proj.meta && S.proj.meta.height) || 1080;
+    return (lay.elements || []).some((el) => el.visible !== false && el.type === 'image' && el.src && (el.w || 0) >= rw * 0.8 && (el.h || 0) >= rh * 0.8);
+  }
+
+  function scheduleLaySave() {
+    clearTimeout(laySt.saveTimer);
+    laySt.saveTimer = setTimeout(() => S.persistProject(true), 220);
+  }
+
+  function setLayPane(pane) {
+    laySt.pane = pane;
+    document.querySelectorAll('#lay-lower-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.lpane === pane));
+    document.getElementById('lay-tree-pane').classList.toggle('active', pane === 'tree');
+    document.getElementById('lay-inspector').classList.toggle('active', pane !== 'tree');
+    renderLayoutInspectorOnly();
+  }
+
   function openLayoutEditor(layout) {
     laySt.layout = layout;
-    laySt.selId = (layout.elements[0] && layout.elements[0].id) || null;
+    laySt.selId = (layout.elements && layout.elements[0] && layout.elements[0].id) || null;
     laySt.mode = 'edit';
-    laySt.itab = 'basic';
+    laySt.pane = 'tree';
     laySt.undo = [JSON.stringify(layout)];
     laySt.redo = [];
     laySt.previewBg = layout.previewBg || (S.proj.meta && S.proj.meta.cover) || 'demo_bg_room.png';
     document.getElementById('lay-ed-title').textContent = layout.name;
     document.querySelectorAll('#lay-mode-seg button').forEach((b) => b.classList.toggle('active', b.dataset.lmode === 'edit'));
+    document.getElementById('lay-canvas-wrap').classList.remove('collapsed');
+    document.getElementById('lay-cv-toggle').textContent = '▴';
     S.showTab('layout-editor');
     renderLayoutEditor();
+    setLayPane('tree');
   }
 
-  document.getElementById('btn-lay-back').onclick = () => S.openResView('layouts');
+  document.getElementById('btn-lay-back').onclick = () => { S.persistProject(true); S.openResView('layouts'); };
+  document.querySelectorAll('#lay-lower-tabs button').forEach((b) => { b.onclick = () => setLayPane(b.dataset.lpane); });
+  document.getElementById('lay-cv-toggle').onclick = () => {
+    const w = document.getElementById('lay-canvas-wrap');
+    const c = w.classList.toggle('collapsed');
+    document.getElementById('lay-cv-toggle').textContent = c ? '▾' : '▴';
+  };
   document.querySelectorAll('#lay-mode-seg button').forEach((b) => {
     b.onclick = () => {
       laySt.mode = b.dataset.lmode;
       document.querySelectorAll('#lay-mode-seg button').forEach((x) => x.classList.toggle('active', x === b));
-      renderLayoutEditor();
+      renderLayoutCanvasOnly();
     };
   });
   document.getElementById('lay-undo').onclick = () => {
-    if (laySt.undo.length <= 1) return;
+    if (laySt.undo.length <= 1) { S.toast('Нечего отменять'); return; }
     laySt.redo.push(laySt.undo.pop());
     Object.assign(laySt.layout, JSON.parse(laySt.undo[laySt.undo.length - 1]));
-    S.persistProject(true); renderLayoutEditor();
+    S.persistProject(true); renderLayoutEditor(); S.toast('Отменено');
   };
   document.getElementById('lay-redo').onclick = () => {
-    if (!laySt.redo.length) return;
+    if (!laySt.redo.length) { S.toast('Нечего повторять'); return; }
     const n = laySt.redo.pop(); laySt.undo.push(n);
     Object.assign(laySt.layout, JSON.parse(n));
-    S.persistProject(true); renderLayoutEditor();
+    S.persistProject(true); renderLayoutEditor(); S.toast('Возвращено');
   };
   document.getElementById('lay-bg-pick').onclick = () => {
     const imgs = [{ name: 'Без фона', file: '' }].concat(allImageFiles());
-    S.openSheet('Фон предпросмотра макета', imgs.map((i) => '<button class="act-btn" data-lb="' + E.escapeHtml(i.file) + '">' + E.escapeHtml(i.name) + '</button>').join(''), []);
-    elSheetBody.querySelectorAll('[data-lb]').forEach((b) => { b.onclick = () => { laySt.previewBg = b.dataset.lb; laySt.layout.previewBg = b.dataset.lb; S.persistProject(true); S.closeSheet(); renderLayoutEditor(); }; });
+    const html = '<button class="btn-solid btn-sm" id="lb-upload-new">↑ Загрузить картинку с телефона</button>' +
+      imgs.map((i) => '<button class="act-btn" data-lb="' + E.escapeHtml(i.file) + '">' + E.escapeHtml(i.name) + '</button>').join('');
+    S.openSheet('Фон макета / предпросмотра', html, [{ label: 'Закрыть', onClick: S.closeSheet }]);
+    const sheetBody = document.getElementById('sheet-body');
+    const upBtn = document.getElementById('lb-upload-new');
+    if (upBtn) upBtn.onclick = () => S.pickUpload('image/*', 'image:Background', (fname, info) => {
+      S.proj.resources.images.Background.push({ id: S.uid('img'), name: (info && info.prettyName) || fname.replace(/\.\w+$/, ''), file: fname });
+      applyBgToLayout(fname);
+      S.closeSheet();
+    });
+    sheetBody.querySelectorAll('[data-lb]').forEach((b) => {
+      b.onclick = () => { applyBgToLayout(b.dataset.lb); S.closeSheet(); };
+    });
   };
+
+  function applyBgToLayout(file) {
+    const lay = laySt.layout; if (!lay) return;
+    pushLayUndo();
+    laySt.previewBg = file;
+    lay.previewBg = file;
+    const bgEl = (lay.elements || []).find((e) => e.id === 'et_bg' || (e.type === 'image' && String(e.name || '').toLowerCase().includes('background')));
+    if (bgEl) { bgEl.src = file; bgEl.objectFit = 'cover'; }
+    markTitleCustomActive(lay);
+    if (lay.id === 'lay_title' && file) S.proj.meta.cover = file;
+    S.persistProject(true);
+    renderLayoutEditor();
+    S.toast(file ? 'Фон макета обновлён' : 'Фон очищен');
+  }
+
   document.getElementById('lay-meta-btn').onclick = () => {
     const l = laySt.layout; if (!l) return;
     const used = E.findUsage(S.proj, 'layout', l.id);
@@ -1155,7 +1229,7 @@
       '<div class="form-stack"><label>Название<input id="lm-nm" type="text" value="' + E.escapeHtml(l.name) + '"></label>' +
       '<label>Тип<select id="lm-tp"><option value="adv">Диалог ADV</option><option value="nvl">Диалог NVL</option><option value="choice">Выбор</option><option value="title">Титульный</option><option value="universal">Универсальный</option><option value="confirm">Подтверждение</option></select></label>' +
       '<label class="toggle-line"><span>Это фрагмент</span><input id="lm-fr" type="checkbox" ' + (l.isFragment ? 'checked' : '') + '></label>' +
-      '<label class="toggle-line"><span>Использовать кастомный рендер в игре</span><input id="lm-cr" type="checkbox" ' + (l.useCustomRuntime ? 'checked' : '') + '></label>' +
+      '<label class="toggle-line"><span>Показывать этот макет в игре</span><input id="lm-cr" type="checkbox" ' + (l.useCustomRuntime ? 'checked' : '') + '></label>' +
       '<span class="muted-xs">Где используется: ' + used.length + ' сцен</span></div>', [
       { label: 'Копия', onClick: () => { const c = JSON.parse(JSON.stringify(l)); c.id = S.uid('lay'); c.name += ' (копия)'; S.proj.resources.layouts.push(c); S.persistProject(true); S.closeSheet(); openLayoutEditor(c); } },
       { label: 'Удалить', cls: 'btn-danger', onClick: () => { S.proj.resources.layouts = S.proj.resources.layouts.filter((x) => x.id !== l.id); S.persistProject(true); S.closeSheet(); S.openResView('layouts'); } },
@@ -1179,7 +1253,7 @@
       b.onclick = () => {
         pushLayUndo();
         const t = b.dataset.et;
-        const rw = S.proj.meta.width || 1920, rh = S.proj.meta.height || 1080;
+        const rw = (S.proj.meta && S.proj.meta.width) || 1920, rh = (S.proj.meta && S.proj.meta.height) || 1080;
         const ne = {
           id: S.uid('el'), type: t, name: b.textContent.split(' ')[0],
           x: Math.round(rw / 2), y: Math.round(rh / 2),
@@ -1191,13 +1265,15 @@
           borderWidth: (t === 'panel' || t === 'button') ? 2 : 0,
           borderRadius: 8, padding: 10,
           text: (t === 'text' || t === 'button') ? b.textContent.split(' ')[0] : '',
-          color: '#F0F0F0', fontSize: 28, align: 'center', bold: t === 'button', italic: false, shadow: true,
+          color: '#F0F0F0', fontSize: 32, align: 'center', bold: t === 'button', italic: false, shadow: true,
           action: t === 'button' ? 'start' : 'none', targetSceneId: '',
-          src: '', objectFit: 'contain', direction: 'column', gap: 10, alignItems: 'center',
+          src: '', objectFit: t === 'image' ? 'cover' : 'contain', direction: 'column', gap: 10, alignItems: 'center',
           bindSetting: 'textSpeed', visible: true, children: []
         };
         targetArr.push(ne); laySt.selId = ne.id;
+        markTitleCustomActive(laySt.layout);
         S.persistProject(true); S.closeSheet(); renderLayoutEditor();
+        setLayPane(t === 'text' || t === 'button' || t === 'image' ? 'content' : 'trans');
       };
     });
   }
@@ -1218,28 +1294,25 @@
     S.persistProject(true); renderLayoutEditor();
   };
 
-  function renderLayoutEditor() {
+  function renderLayoutCanvasOnly() {
     const lay = laySt.layout; if (!lay) return;
     const canvas = document.getElementById('lay-canvas');
-    const tree = document.getElementById('lay-tree');
-    const insp = document.getElementById('lay-inspector');
-    const rw = S.proj.meta.width || 1920, rh = S.proj.meta.height || 1080;
-    const isPort = rh > rw;
-    canvas.classList.toggle('portrait', isPort);
-    canvas.style.backgroundImage = laySt.previewBg ? ('url("' + S.resUrl(laySt.previewBg).replace(/"/g, '%22') + '")') : 'none';
-    canvas.innerHTML = ''; tree.innerHTML = '';
+    const rw = (S.proj.meta && S.proj.meta.width) || 1920, rh = (S.proj.meta && S.proj.meta.height) || 1080;
+    canvas.classList.toggle('portrait', rh > rw);
+    // Avoid peeking old previewBg rooftop behind a full-screen image element!
+    const useBg = !hasFullBgElement(lay) && laySt.previewBg;
+    canvas.style.backgroundImage = useBg ? ('url("' + S.resUrl(laySt.previewBg).replace(/"/g, '%22') + '")') : 'none';
+    canvas.innerHTML = '';
 
-    const flat = flattenTree(lay.elements, 0);
-    document.getElementById('lay-el-count').textContent = '(' + flat.length + ')';
-
-    // Render top-level + nested on interactive canvas
     const renderCanvasEl = (el, parentDom) => {
       if (el.visible === false) return;
       const box = document.createElement('div');
       box.className = 'lay-el-box' + (el.id === laySt.selId && laySt.mode === 'edit' ? ' selected' : '') + (laySt.mode === 'preview' ? ' preview-mode' : '');
+      const ex = el.x != null ? el.x : rw / 2;
+      const ey = el.y != null ? el.y : rh / 2;
       if (parentDom === canvas) {
-        box.style.left = ((el.x || rw / 2) / rw * 100) + '%';
-        box.style.top = ((el.y || rh / 2) / rh * 100) + '%';
+        box.style.left = (ex / rw * 100) + '%';
+        box.style.top = (ey / rh * 100) + '%';
         box.style.transform = 'translate(-50%,-50%) rotate(' + (el.rotation || 0) + 'deg)';
       }
       box.style.width = (el.wMode === 'fixed' && el.w) ? (el.w / rw * 100) + '%' : 'auto';
@@ -1251,7 +1324,8 @@
       if (el.padding) box.style.padding = Math.max(2, Math.round(el.padding / 4)) + 'px';
 
       if (el.type === 'image' && el.src) {
-        box.innerHTML = '<img src="' + S.resUrl(el.src) + '" style="width:100%;height:100%;object-fit:' + (el.objectFit || 'contain') + ';pointer-events:none">';
+        const fit = el.objectFit || (el.id === 'et_bg' ? 'cover' : 'contain');
+        box.innerHTML = '<img src="' + S.resUrl(el.src) + '" style="width:100%;height:100%;object-fit:' + fit + ';pointer-events:none">';
       } else if (el.type === 'container') {
         box.style.display = 'flex';
         box.style.flexDirection = el.direction === 'row' ? 'row' : 'column';
@@ -1269,10 +1343,11 @@
       }
 
       if (laySt.mode === 'edit' && parentDom === canvas) {
-        let sx = 0, sy = 0, ox = el.x || 0, oy = el.y || 0, moved = false;
+        let sx = 0, sy = 0, ox = ex, oy = ey, moved = false, beforeSnap = '';
         box.addEventListener('pointerdown', (e) => {
           e.stopPropagation(); laySt.selId = el.id;
-          sx = e.clientX; sy = e.clientY; ox = el.x || 0; oy = el.y || 0; moved = false;
+          sx = e.clientX; sy = e.clientY; ox = ex; oy = ey; moved = false;
+          beforeSnap = JSON.stringify(laySt.layout);
           box.setPointerCapture(e.pointerId);
         });
         box.addEventListener('pointermove', (e) => {
@@ -1290,141 +1365,206 @@
             box.style.left = (el.x / rw * 100) + '%'; box.style.top = (el.y / rh * 100) + '%';
           }
         });
-        box.addEventListener('pointerup', () => { if (moved) { pushLayUndo(); S.persistProject(true); } renderLayoutEditor(); });
+        box.addEventListener('pointerup', () => {
+          if (moved) {
+            if (beforeSnap) { laySt.undo.push(beforeSnap); if (laySt.undo.length > 30) laySt.undo.shift(); laySt.redo = []; }
+            markTitleCustomActive(lay);
+            S.persistProject(true);
+          }
+          renderLayoutEditor();
+        });
       }
       parentDom.appendChild(box);
       (el.children || []).forEach((ch) => renderCanvasEl(ch, box));
     };
     lay.elements.forEach((el) => renderCanvasEl(el, canvas));
+  }
 
-    // Tree with indentation + quick actions
+  function renderLayoutTreeOnly() {
+    const lay = laySt.layout; if (!lay) return;
+    const tree = document.getElementById('lay-tree');
+    tree.innerHTML = '';
+    const flat = flattenTree(lay.elements, 0);
+    document.getElementById('lay-el-count').textContent = '(' + flat.length + ')';
+
+    const refSel = findNodeRef(laySt.selId);
+    document.getElementById('lay-sel-hint').textContent = refSel ? ('Выбран: ' + refSel.el.name) : 'Выбери элемент';
+    document.getElementById('lay-add-child').classList.toggle('hidden', !(refSel && refSel.el.type === 'container'));
+
     flat.forEach(({ el, depth, arr, idx }) => {
       const row = document.createElement('div');
       row.className = 'lay-node' + (el.id === laySt.selId ? ' active' : '');
-      row.style.paddingLeft = (8 + depth * 16) + 'px';
+      row.style.paddingLeft = (10 + depth * 16) + 'px';
       row.innerHTML = '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + E.escapeHtml(el.name) + ' <small class="muted-xs">(' + el.type + ')</small></span>' +
-        '<div class="row-gap"><button class="ic-btn-plain" data-eye="1" title="Видимость">' + (el.visible === false ? '◌' : '◉') + '</button>' +
+        '<div class="row-gap">' +
+        '<button class="ic-btn-plain" data-edit="1" title="Редактировать">✎</button>' +
+        '<button class="ic-btn-plain" data-eye="1" title="Видимость">' + (el.visible === false ? '◌' : '◉') + '</button>' +
         '<button class="ic-btn-plain" data-dup="1" title="Копия">⧉</button>' +
         '<button class="ic-btn-plain" data-del="1" title="Удалить">✕</button></div>';
-      row.onclick = () => { laySt.selId = el.id; renderLayoutEditor(); };
-      row.querySelector('[data-eye]').onclick = (e) => { e.stopPropagation(); pushLayUndo(); el.visible = (el.visible === false); S.persistProject(true); renderLayoutEditor(); };
-      row.querySelector('[data-dup]').onclick = (e) => { e.stopPropagation(); pushLayUndo(); const cp = JSON.parse(JSON.stringify(el)); cp.id = S.uid('el'); cp.name += ' (коп.)'; cp.x = (el.x || 0) + 30; arr.splice(idx + 1, 0, cp); laySt.selId = cp.id; S.persistProject(true); renderLayoutEditor(); };
-      row.querySelector('[data-del]').onclick = (e) => { e.stopPropagation(); pushLayUndo(); arr.splice(idx, 1); if (laySt.selId === el.id) laySt.selId = null; S.persistProject(true); renderLayoutEditor(); };
+      row.onclick = () => { laySt.selId = el.id; renderLayoutCanvasOnly(); renderLayoutTreeOnly(); };
+      row.querySelector('[data-edit]').onclick = (e) => { e.stopPropagation(); laySt.selId = el.id; setLayPane(el.type === 'text' || el.type === 'button' || el.type === 'image' ? 'content' : 'trans'); renderLayoutCanvasOnly(); };
+      row.querySelector('[data-eye]').onclick = (e) => { e.stopPropagation(); pushLayUndo(); el.visible = (el.visible === false); markTitleCustomActive(lay); S.persistProject(true); renderLayoutEditor(); };
+      row.querySelector('[data-dup]').onclick = (e) => { e.stopPropagation(); pushLayUndo(); const cp = JSON.parse(JSON.stringify(el)); cp.id = S.uid('el'); cp.name += ' (коп.)'; cp.x = (el.x != null ? el.x : 960) + 30; arr.splice(idx + 1, 0, cp); laySt.selId = cp.id; markTitleCustomActive(lay); S.persistProject(true); renderLayoutEditor(); };
+      row.querySelector('[data-del]').onclick = (e) => { e.stopPropagation(); pushLayUndo(); arr.splice(idx, 1); if (laySt.selId === el.id) laySt.selId = null; markTitleCustomActive(lay); S.persistProject(true); renderLayoutEditor(); };
       tree.appendChild(row);
     });
+  }
 
+  function renderLayoutInspectorOnly() {
+    const lay = laySt.layout; if (!lay) return;
+    const insp = document.getElementById('lay-inspector');
+    if (laySt.pane === 'tree') return;
     const ref = findNodeRef(laySt.selId);
-    document.getElementById('lay-add-child').classList.toggle('hidden', !(ref && ref.el.type === 'container'));
-    if (!ref) { insp.classList.add('hidden'); return; }
+    if (!ref) { insp.innerHTML = '<div class="muted" style="padding:18px;text-align:center">Сначала выбери элемент на холсте или во вкладке «Слои».</div>'; return; }
     const cur = ref.el;
-    insp.classList.remove('hidden');
+    const rw = (S.proj.meta && S.proj.meta.width) || 1920, rh = (S.proj.meta && S.proj.meta.height) || 1080;
+    let html = '<div class="row-gap" style="justify-content:space-between"><strong>' + E.escapeHtml(cur.name) + ' <small class="muted-xs">(' + cur.type + ')</small></strong><span class="lay-live-note">● авто-превью</span></div>';
 
-    const tabs = [['basic', 'Осн.'], ['trans', 'Трансф.'], ['style', 'Вид'], ['content', 'Контент']];
-    let tabHtml = '<div class="lay-itab-row">' + tabs.map(([k, l]) => '<button data-it="' + k + '" class="' + (laySt.itab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</div>';
-
-    if (laySt.itab === 'basic') {
-      tabHtml += '<div class="form-stack"><label>Имя элемента<input id="li-nm" type="text" value="' + E.escapeHtml(cur.name) + '"></label>' +
-        '<div class="two-col"><label>Тип<input type="text" value="' + cur.type + '" disabled></label><label class="toggle-line"><span>Видим</span><input id="li-vis" type="checkbox" ' + (cur.visible !== false ? 'checked' : '') + '></label></div></div>';
-    } else if (laySt.itab === 'trans') {
+    if (laySt.pane === 'basic') {
+      html += '<div class="form-stack">' +
+        '<label>Имя элемента<input id="li-nm" type="text" value="' + E.escapeHtml(cur.name) + '"></label>' +
+        '<label class="toggle-line"><span>Видим на экране</span><input id="li-vis" type="checkbox" ' + (cur.visible !== false ? 'checked' : '') + '></label>' +
+        '<div class="btn-row"><button class="btn-outline btn-sm flex-1" id="li-dup-el">Дублировать</button><button class="btn-danger btn-sm flex-1" id="li-del-el">Удалить</button></div>' +
+        '</div>';
+    } else if (laySt.pane === 'trans') {
       const anchors = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];
-      tabHtml +=
-        '<div class="two-col"><label>Позиция X<input id="li-x" type="number" value="' + (cur.x || 0) + '"></label><label>Позиция Y<input id="li-y" type="number" value="' + (cur.y || 0) + '"></label></div>' +
-        '<div class="two-col"><label>Ширина<select id="li-wm"><option value="auto" ' + (cur.wMode !== 'fixed' ? 'selected' : '') + '>Авто</option><option value="fixed" ' + (cur.wMode === 'fixed' ? 'selected' : '') + '>Фикс.</option></select></label>' +
-        '<label>Пикс. (W)<input id="li-w" type="number" value="' + (cur.w || 300) + '"></label></div>' +
-        '<div class="two-col"><label>Высота<select id="li-hm"><option value="auto" ' + (cur.hMode !== 'fixed' ? 'selected' : '') + '>Авто</option><option value="fixed" ' + (cur.hMode === 'fixed' ? 'selected' : '') + '>Фикс.</option></select></label>' +
-        '<label>Пикс. (H)<input id="li-h" type="number" value="' + (cur.h || 80) + '"></label></div>' +
+      html +=
+        '<div class="two-col"><label>Позиция X<input id="li-x" type="number" value="' + (cur.x != null ? cur.x : 0) + '"></label><label>Позиция Y<input id="li-y" type="number" value="' + (cur.y != null ? cur.y : 0) + '"></label></div>' +
+        '<div class="two-col"><label>Ширина<select id="li-wm"><option value="auto" ' + (cur.wMode !== 'fixed' ? 'selected' : '') + '>Авто</option><option value="fixed" ' + (cur.wMode === 'fixed' ? 'selected' : '') + '>Фикс.</option></select></label><label>Пикс. (W)<input id="li-w" type="number" value="' + (cur.w || 300) + '"></label></div>' +
+        '<div class="two-col"><label>Высота<select id="li-hm"><option value="auto" ' + (cur.hMode !== 'fixed' ? 'selected' : '') + '>Авто</option><option value="fixed" ' + (cur.hMode === 'fixed' ? 'selected' : '') + '>Фикс.</option></select></label><label>Пикс. (H)<input id="li-h" type="number" value="' + (cur.h || 80) + '"></label></div>' +
         '<div class="row-gap" style="justify-content:space-between"><div><span class="lbl">Якорь</span><div class="anchor-grid">' + anchors.map((a) => '<button data-anc="' + a + '" class="' + (cur.anchor === a ? 'active' : '') + '">•</button>').join('') + '</div></div>' +
-        '<div class="flex-1 form-stack"><label>Поворот °<input id="li-rot" type="number" value="' + (cur.rotation || 0) + '"></label><label>Прозрачность (' + (cur.opacity == null ? 1 : cur.opacity) + ')<input id="li-op" type="range" min="0" max="1" step="0.05" value="' + (cur.opacity == null ? 1 : cur.opacity) + '"></label></div></div>' +
-        '<div class="btn-row"><button class="btn-outline btn-sm flex-1" id="li-cx">Центр X</button><button class="btn-outline btn-sm flex-1" id="li-cy">Центр Y</button><button class="btn-outline btn-sm flex-1" id="li-full">Весь</button></div>';
-    } else if (laySt.itab === 'style') {
+        '<div class="flex-1 form-stack"><label>Поворот °<input id="li-rot" type="number" value="' + (cur.rotation || 0) + '"></label><label>Прозрачность <b id="li-op-v">' + (cur.opacity == null ? 1 : cur.opacity) + '</b><input id="li-op" type="range" min="0" max="1" step="0.05" value="' + (cur.opacity == null ? 1 : cur.opacity) + '"></label></div></div>' +
+        '<div class="btn-row"><button class="btn-outline btn-sm flex-1" id="li-cx">Центр X</button><button class="btn-outline btn-sm flex-1" id="li-cy">Центр Y</button><button class="btn-outline btn-sm flex-1" id="li-full">Весь экран</button></div>';
+    } else if (laySt.pane === 'style') {
       const bgHex = /^#[0-9A-Fa-f]{6}$/.test(cur.bgColor || '') ? cur.bgColor : '#1E1E1E';
       const brHex = /^#[0-9A-Fa-f]{6}$/.test(cur.borderColor || '') ? cur.borderColor : '#5E5E5E';
-      tabHtml +=
-        '<div class="row-gap"><span class="muted flex-1">Цвет фона</span><input id="li-bgc" type="color" value="' + bgHex + '"><input id="li-bgt" type="text" placeholder="transparent" value="' + E.escapeHtml(cur.bgColor || '') + '" style="width:120px"><button class="btn-ghost-xs" id="li-bgclr">✕</button></div>' +
+      html +=
+        '<div class="row-gap"><span class="muted flex-1">Цвет фона</span><input id="li-bgc" type="color" value="' + bgHex + '"><input id="li-bgt" type="text" placeholder="transparent" value="' + E.escapeHtml(cur.bgColor || '') + '" style="width:118px"><button class="btn-ghost-xs" id="li-bgclr">✕</button></div>' +
         '<div class="row-gap"><span class="muted flex-1">Рамка</span><input id="li-brc" type="color" value="' + brHex + '"><input id="li-brw" type="number" min="0" max="12" value="' + (cur.borderWidth || 0) + '" style="width:68px" placeholder="px"></div>' +
         '<div class="two-col"><label>Скругление (px)<input id="li-rad" type="number" value="' + (cur.borderRadius || 0) + '"></label><label>Отступ padding<input id="li-pad" type="number" value="' + (cur.padding || 0) + '"></label></div>' +
         (cur.type === 'container' ? '<div class="two-col"><label>Направление<select id="li-dir"><option value="column">Колонка</option><option value="row">Ряд</option></select></label><label>Зазор gap (px)<input id="li-gap" type="number" value="' + (cur.gap || 10) + '"></label></div>' : '');
     } else {
       if (cur.type === 'image') {
         const imgs = '<option value="">Нет</option>' + allImageFiles().map((i) => '<option value="' + E.escapeHtml(i.file) + '" ' + (i.file === cur.src ? 'selected' : '') + '>' + E.escapeHtml(i.name) + '</option>').join('');
-        tabHtml += '<div class="form-stack"><label>Картинка<select id="li-src">' + imgs + '</select></label>' +
-          '<label>Заполнение<select id="li-fit"><option value="contain">contain</option><option value="cover">cover</option><option value="fill">fill</option></select></label></div>';
+        html += '<div class="form-stack"><button class="btn-solid btn-sm" id="li-img-up">↑ Загрузить картинку с телефона</button>' +
+          '<label>Картинка<select id="li-src">' + imgs + '</select></label>' +
+          '<label>Заполнение<select id="li-fit"><option value="cover">cover (на весь блок без полос)</option><option value="contain">contain (целиком)</option><option value="fill">fill (растянуть)</option></select></label></div>';
       } else if (cur.type === 'fragment') {
         const frs = (S.proj.resources.layouts || []).filter((l) => l.id !== lay.id).map((l) => '<option value="' + l.id + '" ' + (l.id === cur.fragmentId ? 'selected' : '') + '>' + E.escapeHtml(l.name) + '</option>').join('');
-        tabHtml += '<label class="lbl">Фрагмент<select id="li-frag">' + frs + '</select></label>';
+        html += '<label class="lbl">Фрагмент<select id="li-frag">' + frs + '</select></label>';
       } else if (cur.type === 'particles') {
         const ps = (S.proj.resources.particles || []).map((p) => '<option value="' + p.id + '" ' + (p.id === cur.presetId ? 'selected' : '') + '>' + E.escapeHtml(p.name) + '</option>').join('');
-        tabHtml += '<label class="lbl">Пресет частиц<select id="li-prp">' + ps + '</select></label>';
+        html += '<label class="lbl">Пресет частиц<select id="li-prp">' + ps + '</select></label>';
       } else if (cur.type === 'spritesheet') {
         const ss = (S.proj.resources.spriteSheets || []).map((s) => '<option value="' + s.id + '" ' + (s.id === cur.sheetId ? 'selected' : '') + '>' + E.escapeHtml(s.name) + '</option>').join('');
-        tabHtml += '<label class="lbl">Спрайт-лист<select id="li-ss">' + ss + '</select></label>';
+        html += '<label class="lbl">Спрайт-лист<select id="li-ss">' + ss + '</select></label>';
       } else if (cur.type === 'video') {
         const vs = (S.proj.resources.videos || []).map((v) => '<option value="' + v.file + '" ' + (v.file === cur.src ? 'selected' : '') + '>' + E.escapeHtml(v.name) + '</option>').join('');
-        tabHtml += '<label class="lbl">Видеофайл<select id="li-vid">' + vs + '</select></label>';
+        html += '<label class="lbl">Видеофайл<select id="li-vid">' + vs + '</select></label>';
       } else if (cur.type === 'slider') {
-        tabHtml += '<label class="lbl">Привязка настройки<select id="li-bind"><option value="textSpeed">Скорость текста</option><option value="musicVol">Громкость музыки</option><option value="sfxVol">Громкость SFX</option><option value="autoDelay">Задержка авто</option></select></label>';
+        html += '<label class="lbl">Привязка настройки<select id="li-bind"><option value="textSpeed">Скорость текста</option><option value="musicVol">Громкость музыки</option><option value="sfxVol">Громкость SFX</option><option value="autoDelay">Задержка авто</option></select></label>';
       } else {
         const tss = '<option value="">По умолчанию</option>' + (S.proj.resources.textStyles || []).map((t) => '<option value="' + t.id + '" ' + (t.id === cur.textStyleId ? 'selected' : '') + '>' + E.escapeHtml(t.name) + '</option>').join('');
         const cHex = /^#[0-9A-Fa-f]{6}$/.test(cur.color || '') ? cur.color : '#F0F0F0';
-        tabHtml += '<div class="form-stack"><label>Текст<input id="li-txt" type="text" value="' + E.escapeHtml(cur.text || '') + '"></label>' +
+        html += '<div class="form-stack"><label>Текст<input id="li-txt" type="text" value="' + E.escapeHtml(cur.text || '') + '"></label>' +
           '<label>Стиль текста<select id="li-ts">' + tss + '</select></label>' +
-          '<div class="three-col"><label>Размер<input id="li-fs" type="number" value="' + (cur.fontSize || 24) + '"></label><label>Цвет<input id="li-cl" type="color" value="' + cHex + '"></label><label>Выравн.<select id="li-al"><option value="left">Лев</option><option value="center">Цен</option><option value="right">Пр</option></select></label></div>' +
+          '<div class="three-col"><label>Размер<input id="li-fs" type="number" value="' + (cur.fontSize || 28) + '"></label><label>Цвет<input id="li-cl" type="color" value="' + cHex + '"></label><label>Выравн.<select id="li-al"><option value="left">Лев</option><option value="center">Цен</option><option value="right">Пр</option></select></label></div>' +
           '<div class="two-col"><label class="toggle-line"><span>Жирный</span><input id="li-bd" type="checkbox" ' + (cur.bold ? 'checked' : '') + '></label><label class="toggle-line"><span>Курсив</span><input id="li-itc" type="checkbox" ' + (cur.italic ? 'checked' : '') + '></label></div>' +
           '<label>Действие при нажатии<select id="li-act"><option value="none">Нет</option><option value="start">Начать игру</option><option value="continue">Продолжить</option><option value="load">Загрузить</option><option value="save">Сохранить</option><option value="gallery">Галерея</option><option value="options">Настройки</option><option value="title">Титульный</option><option value="jump">Переход в сцену</option></select></label>' +
           '<label id="li-tgt-wrap" class="' + (cur.action === 'jump' ? '' : 'hidden') + '">Целевая сцена<select id="li-tgt">' + sceneOpts(cur.targetSceneId) + '</select></label></div>';
       }
     }
-    tabHtml += '<button id="li-apply" class="btn-solid btn-sm">Применить изменения</button>';
-    insp.innerHTML = tabHtml;
+    html += '<button id="li-apply" class="btn-solid btn-sm">Сохранить макет</button>';
+    insp.innerHTML = html;
 
-    insp.querySelectorAll('[data-it]').forEach((b) => { b.onclick = () => { laySt.itab = b.dataset.it; renderLayoutEditor(); }; });
-    insp.querySelectorAll('[data-anc]').forEach((b) => { b.onclick = () => { cur.anchor = b.dataset.anc; renderLayoutEditor(); }; });
-    const bgc = document.getElementById('li-bgc'); if (bgc) bgc.oninput = () => { document.getElementById('li-bgt').value = bgc.value; };
-    const bgclr = document.getElementById('li-bgclr'); if (bgclr) bgclr.onclick = () => { document.getElementById('li-bgt').value = ''; };
-    const lfit = document.getElementById('li-fit'); if (lfit) lfit.value = cur.objectFit || 'contain';
-    const ldir = document.getElementById('li-dir'); if (ldir) ldir.value = cur.direction || 'column';
-    const lbind = document.getElementById('li-bind'); if (lbind) lbind.value = cur.bindSetting || 'textSpeed';
-    const lal = document.getElementById('li-al'); if (lal) lal.value = cur.align || 'center';
-    const lact = document.getElementById('li-act'); if (lact) { lact.value = cur.action || 'none'; lact.onchange = () => document.getElementById('li-tgt-wrap').classList.toggle('hidden', lact.value !== 'jump'); }
-    const cx = document.getElementById('li-cx'); if (cx) cx.onclick = () => { document.getElementById('li-x').value = Math.round(rw / 2); };
-    const cy = document.getElementById('li-cy'); if (cy) cy.onclick = () => { document.getElementById('li-y').value = Math.round(rh / 2); };
-    const cfull = document.getElementById('li-full'); if (cfull) cfull.onclick = () => { document.getElementById('li-x').value = Math.round(rw / 2); document.getElementById('li-y').value = Math.round(rh / 2); document.getElementById('li-wm').value = 'fixed'; document.getElementById('li-w').value = rw; document.getElementById('li-hm').value = 'fixed'; document.getElementById('li-h').value = rh; };
+    const liveCommit = (skipCanvas) => {
+      markTitleCustomActive(lay);
+      if (!skipCanvas) renderLayoutCanvasOnly();
+      scheduleLaySave();
+    };
+
+    if (laySt.pane === 'basic') {
+      document.getElementById('li-nm').oninput = (e) => { cur.name = e.target.value; renderLayoutTreeOnly(); liveCommit(true); };
+      document.getElementById('li-vis').onchange = (e) => { cur.visible = e.target.checked; liveCommit(); };
+      document.getElementById('li-dup-el').onclick = () => { pushLayUndo(); const cp = JSON.parse(JSON.stringify(cur)); cp.id = S.uid('el'); cp.name += ' (коп.)'; cp.x = (cur.x != null ? cur.x : 960) + 30; ref.arr.splice(ref.idx + 1, 0, cp); laySt.selId = cp.id; S.persistProject(true); renderLayoutEditor(); };
+      document.getElementById('li-del-el').onclick = () => { pushLayUndo(); ref.arr.splice(ref.idx, 1); laySt.selId = null; S.persistProject(true); renderLayoutEditor(); setLayPane('tree'); };
+    } else if (laySt.pane === 'trans') {
+      insp.querySelectorAll('[data-anc]').forEach((b) => { b.onclick = () => { cur.anchor = b.dataset.anc; insp.querySelectorAll('[data-anc]').forEach((x) => x.classList.toggle('active', x === b)); liveCommit(); }; });
+      document.getElementById('li-x').oninput = (e) => { cur.x = +e.target.value || 0; liveCommit(); };
+      document.getElementById('li-y').oninput = (e) => { cur.y = +e.target.value || 0; liveCommit(); };
+      document.getElementById('li-wm').onchange = (e) => { cur.wMode = e.target.value; liveCommit(); };
+      document.getElementById('li-w').oninput = (e) => { cur.w = +e.target.value || 200; liveCommit(); };
+      document.getElementById('li-hm').onchange = (e) => { cur.hMode = e.target.value; liveCommit(); };
+      document.getElementById('li-h').oninput = (e) => { cur.h = +e.target.value || 60; liveCommit(); };
+      document.getElementById('li-rot').oninput = (e) => { cur.rotation = +e.target.value || 0; liveCommit(); };
+      document.getElementById('li-op').oninput = (e) => { cur.opacity = +e.target.value; document.getElementById('li-op-v').textContent = cur.opacity; liveCommit(); };
+      document.getElementById('li-cx').onclick = () => { cur.x = Math.round(rw / 2); document.getElementById('li-x').value = cur.x; liveCommit(); };
+      document.getElementById('li-cy').onclick = () => { cur.y = Math.round(rh / 2); document.getElementById('li-y').value = cur.y; liveCommit(); };
+      document.getElementById('li-full').onclick = () => {
+        cur.x = Math.round(rw / 2); cur.y = Math.round(rh / 2); cur.wMode = 'fixed'; cur.w = rw; cur.hMode = 'fixed'; cur.h = rh;
+        document.getElementById('li-x').value = cur.x; document.getElementById('li-y').value = cur.y;
+        document.getElementById('li-wm').value = 'fixed'; document.getElementById('li-w').value = rw;
+        document.getElementById('li-hm').value = 'fixed'; document.getElementById('li-h').value = rh;
+        liveCommit();
+      };
+    } else if (laySt.pane === 'style') {
+      const bgc = document.getElementById('li-bgc'), bgt = document.getElementById('li-bgt');
+      bgc.oninput = () => { bgt.value = bgc.value; cur.bgColor = bgc.value; liveCommit(); };
+      bgt.oninput = () => { cur.bgColor = bgt.value.trim(); liveCommit(); };
+      document.getElementById('li-bgclr').onclick = () => { bgt.value = ''; cur.bgColor = ''; liveCommit(); };
+      document.getElementById('li-brc').oninput = (e) => { cur.borderColor = e.target.value; liveCommit(); };
+      document.getElementById('li-brw').oninput = (e) => { cur.borderWidth = +e.target.value || 0; liveCommit(); };
+      document.getElementById('li-rad').oninput = (e) => { cur.borderRadius = +e.target.value || 0; liveCommit(); };
+      document.getElementById('li-pad').oninput = (e) => { cur.padding = +e.target.value || 0; liveCommit(); };
+      if (cur.type === 'container') {
+        const ldir = document.getElementById('li-dir'); ldir.value = cur.direction || 'column';
+        ldir.onchange = (e) => { cur.direction = e.target.value; liveCommit(); };
+        document.getElementById('li-gap').oninput = (e) => { cur.gap = +e.target.value || 8; liveCommit(); };
+      }
+    } else {
+      if (cur.type === 'image') {
+        const lfit = document.getElementById('li-fit'); lfit.value = cur.objectFit || (cur.id === 'et_bg' ? 'cover' : 'contain');
+        document.getElementById('li-src').onchange = (e) => {
+          cur.src = e.target.value;
+          if (cur.id === 'et_bg' && lay.id === 'lay_title' && cur.src) S.proj.meta.cover = cur.src;
+          liveCommit();
+        };
+        lfit.onchange = (e) => { cur.objectFit = e.target.value; liveCommit(); };
+        document.getElementById('li-img-up').onclick = () => S.pickUpload('image/*', 'image:Background', (fname, info) => {
+          S.proj.resources.images.Background.push({ id: S.uid('img'), name: (info && info.prettyName) || fname.replace(/\.\w+$/, ''), file: fname });
+          cur.src = fname;
+          if (cur.id === 'et_bg') { cur.objectFit = 'cover'; if (lay.id === 'lay_title') S.proj.meta.cover = fname; }
+          S.persistProject(true); renderLayoutEditor(); S.toast('Картинка загружена и применена');
+        });
+      } else if (cur.type === 'fragment') document.getElementById('li-frag').onchange = (e) => { cur.fragmentId = e.target.value; liveCommit(); };
+      else if (cur.type === 'particles') document.getElementById('li-prp').onchange = (e) => { cur.presetId = e.target.value; liveCommit(); };
+      else if (cur.type === 'spritesheet') document.getElementById('li-ss').onchange = (e) => { cur.sheetId = e.target.value; liveCommit(); };
+      else if (cur.type === 'video') document.getElementById('li-vid').onchange = (e) => { cur.src = e.target.value; liveCommit(); };
+      else if (cur.type === 'slider') { const b = document.getElementById('li-bind'); b.value = cur.bindSetting || 'textSpeed'; b.onchange = (e) => { cur.bindSetting = e.target.value; liveCommit(); }; }
+      else {
+        const lal = document.getElementById('li-al'); lal.value = cur.align || 'center';
+        const lact = document.getElementById('li-act'); lact.value = cur.action || 'none';
+        document.getElementById('li-txt').oninput = (e) => { cur.text = e.target.value; liveCommit(); };
+        document.getElementById('li-ts').onchange = (e) => { cur.textStyleId = e.target.value; liveCommit(); };
+        document.getElementById('li-fs').oninput = (e) => { cur.fontSize = +e.target.value || 24; liveCommit(); };
+        document.getElementById('li-cl').oninput = (e) => { cur.color = e.target.value; liveCommit(); };
+        lal.onchange = (e) => { cur.align = e.target.value; liveCommit(); };
+        document.getElementById('li-bd').onchange = (e) => { cur.bold = e.target.checked; liveCommit(); };
+        document.getElementById('li-itc').onchange = (e) => { cur.italic = e.target.checked; liveCommit(); };
+        lact.onchange = (e) => { cur.action = e.target.value; document.getElementById('li-tgt-wrap').classList.toggle('hidden', e.target.value !== 'jump'); liveCommit(true); };
+        document.getElementById('li-tgt').onchange = (e) => { cur.targetSceneId = e.target.value; liveCommit(true); };
+      }
+    }
 
     document.getElementById('li-apply').onclick = () => {
-      pushLayUndo();
-      if (laySt.itab === 'basic') {
-        cur.name = document.getElementById('li-nm').value.trim() || cur.name;
-        cur.visible = document.getElementById('li-vis').checked;
-      } else if (laySt.itab === 'trans') {
-        cur.x = +document.getElementById('li-x').value; cur.y = +document.getElementById('li-y').value;
-        cur.wMode = document.getElementById('li-wm').value; cur.w = +document.getElementById('li-w').value || 200;
-        cur.hMode = document.getElementById('li-hm').value; cur.h = +document.getElementById('li-h').value || 60;
-        cur.rotation = +document.getElementById('li-rot').value || 0;
-        cur.opacity = +document.getElementById('li-op').value;
-      } else if (laySt.itab === 'style') {
-        cur.bgColor = document.getElementById('li-bgt').value.trim();
-        cur.borderColor = document.getElementById('li-brc').value;
-        cur.borderWidth = +document.getElementById('li-brw').value || 0;
-        cur.borderRadius = +document.getElementById('li-rad').value || 0;
-        cur.padding = +document.getElementById('li-pad').value || 0;
-        if (cur.type === 'container') { cur.direction = document.getElementById('li-dir').value; cur.gap = +document.getElementById('li-gap').value || 8; }
-      } else {
-        if (cur.type === 'image') { cur.src = document.getElementById('li-src').value; cur.objectFit = document.getElementById('li-fit').value; }
-        else if (cur.type === 'fragment') cur.fragmentId = document.getElementById('li-frag').value;
-        else if (cur.type === 'particles') cur.presetId = document.getElementById('li-prp').value;
-        else if (cur.type === 'spritesheet') cur.sheetId = document.getElementById('li-ss').value;
-        else if (cur.type === 'video') cur.src = document.getElementById('li-vid').value;
-        else if (cur.type === 'slider') cur.bindSetting = document.getElementById('li-bind').value;
-        else {
-          cur.text = document.getElementById('li-txt').value; cur.textStyleId = document.getElementById('li-ts').value;
-          cur.fontSize = +document.getElementById('li-fs').value || 24; cur.color = document.getElementById('li-cl').value;
-          cur.align = document.getElementById('li-al').value; cur.bold = document.getElementById('li-bd').checked;
-          cur.italic = document.getElementById('li-itc').checked; cur.action = document.getElementById('li-act').value;
-          cur.targetSceneId = document.getElementById('li-tgt').value;
-        }
-      }
-      S.persistProject(true); renderLayoutEditor(); S.toast('Макет обновлён');
+      pushLayUndo(); markTitleCustomActive(lay); S.persistProject(true); renderLayoutEditor(); S.toast('Макет сохранён');
     };
+  }
+
+  function renderLayoutEditor() {
+    renderLayoutCanvasOnly();
+    renderLayoutTreeOnly();
+    renderLayoutInspectorOnly();
   }
 
   // ===== PUBLICATION =====
@@ -1527,5 +1667,5 @@
     p.querySelectorAll('[data-rdl]').forEach((b) => { b.onclick = () => S.hasBridge ? window.RenPocketBridge.downloadRuntime(b.dataset.rdl) : S.toast('Доступно в Android APK'); });
   }
 
-  window.RPEditor = { renderMapHome, renderMapCanvas, refreshSceneEditor, openLayoutEditor, renderPublishHome, openScene };
+  window.RPEditor = { renderMapHome, renderMapCanvas, refreshSceneEditor, openLayoutEditor, renderPublishHome, openScene, resetMapPointers: () => mapSt.resetPtrs && mapSt.resetPtrs() };
 })();

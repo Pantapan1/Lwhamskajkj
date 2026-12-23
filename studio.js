@@ -58,6 +58,7 @@
       btn.onclick = () => b.onClick && b.onClick();
       elSheetFoot.appendChild(btn);
     });
+    if (window.RPEditor && window.RPEditor.resetMapPointers) window.RPEditor.resetMapPointers();
     elSheetBack.classList.remove('hidden');
   };
   S.closeSheet = function () { elSheetBack.classList.add('hidden'); };
@@ -82,6 +83,31 @@
     localStorage.setItem('rpv2_theme', t);
   };
   S.applyTheme(localStorage.getItem('rpv2_theme') || 'graphite');
+
+  // Global error safety net (surfaces real errors instead of silent no-ops!)
+  window.addEventListener('error', (ev) => {
+    const m = (ev && ev.message) || 'Неизвестная ошибка';
+    if (S.toast) S.toast('⚠ ' + m);
+    console.error('[RenPocket]', ev.error || m);
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    const m = (ev && ev.reason && (ev.reason.message || String(ev.reason))) || 'Ошибка выполнения';
+    if (S.toast) S.toast('⚠ ' + m);
+    console.error('[RenPocket Promise]', ev.reason);
+  });
+
+  // Android soft keyboard compact mode (keeps inputs & buttons visible!)
+  (function initKbWatch() {
+    const baseH = window.innerHeight;
+    const check = () => {
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const isFocused = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      document.body.classList.toggle('kb-open', Boolean(isFocused && (baseH - vh > 130)));
+    };
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', check);
+    window.addEventListener('focusin', () => setTimeout(check, 80));
+    window.addEventListener('focusout', () => setTimeout(() => document.body.classList.remove('kb-open'), 100));
+  })();
 
   S.stopAllResPreviews = function () {
     S.resPreviewRafs.forEach((id) => { cancelAnimationFrame(id); clearInterval(id); });
@@ -200,6 +226,25 @@
     S.proj.settings = S.proj.settings || { theme: 'graphite', textSpeed: 34, autoDelay: 2200, allowSkipUnread: true, quickButtons: ['back', 'skip', 'auto', 'save', 'option'], keys: { advance: 'Space', skip: 'Control', auto: 'a', save: 's', back: 'ArrowLeft', log: 'l' } };
     S.proj.settings.quickButtons = S.proj.settings.quickButtons || ['back', 'skip', 'auto', 'save', 'option'];
     S.proj.settings.keys = S.proj.settings.keys || { advance: 'Space', skip: 'Control', auto: 'a', save: 's', back: 'ArrowLeft', log: 'l' };
+    // v2.3 auto-migration: make existing Title layout editable AND active in runtime!
+    const btnActionByName = { 'start button': 'start', 'начать': 'start', 'load button': 'load', 'загрузить': 'load', 'gallery button': 'gallery', 'галерея': 'gallery', 'options button': 'options', 'настройки': 'options', 'continue': 'continue', 'продолжить': 'continue' };
+    r.layouts.forEach((l) => {
+      if (l.id === 'lay_title' || l.type === 'title') {
+        if (l.useCustomRuntime === undefined) l.useCustomRuntime = true;
+        if (l.type === 'universal' && l.id === 'lay_title') l.type = 'title';
+        const walk = (els) => (els || []).forEach((el) => {
+          if (el.id === 'et_bg' && !el.objectFit) el.objectFit = 'cover';
+          const key = String(el.name || el.text || '').trim().toLowerCase();
+          const txtKey = String(el.text || '').trim().toLowerCase();
+          if ((el.type === 'text' || el.type === 'button') && (!el.action || el.action === 'none')) {
+            const mapped = btnActionByName[key] || btnActionByName[txtKey];
+            if (mapped) { el.type = 'button'; el.action = mapped; }
+          }
+          if (el.children) walk(el.children);
+        });
+        walk(l.elements);
+      }
+    });
   }
 
   S.persistProject = function (immediate) {
@@ -307,7 +352,7 @@
       '<button data-gt="graphite" class="' + (cur === 'graphite' ? 'active' : '') + '">Графит</button>' +
       '<button data-gt="slate" class="' + (cur === 'slate' ? 'active' : '') + '">Серо-синий</button>' +
       '<button data-gt="oled" class="' + (cur === 'oled' ? 'active' : '') + '">OLED</button>' +
-      '</div><span class="muted-xs">Версия движка: RenPocket Studio 2.2.0 (Event Logic Edition)</span></div>',
+      '</div><span class="muted-xs">Версия движка: RenPocket Studio 2.3.0 (UX Fix Edition)</span></div>',
       [{ label: 'Готово', cls: 'btn-solid btn-sm', onClick: S.closeSheet }]);
     elSheetBody.querySelectorAll('[data-gt]').forEach((b) => {
       b.onclick = () => {
@@ -380,7 +425,10 @@
     document.querySelectorAll('.ws-tab').forEach((t) => t.classList.remove('active'));
     const target = document.getElementById('tab-' + tabId);
     if (target) target.classList.add('active');
-    document.getElementById('proj-passport').classList.toggle('hidden', FULL_TABS.has(tabId));
+    const isFull = FULL_TABS.has(tabId);
+    document.getElementById('proj-passport').classList.toggle('hidden', isFull);
+    document.getElementById('view-workspace').classList.toggle('in-full-tab', isFull);
+    if (window.RPEditor && window.RPEditor.resetMapPointers) window.RPEditor.resetMapPointers();
     document.querySelectorAll('.bottom-nav .nav-btn').forEach((b) => {
       const match = (b.dataset.tab === tabId) ||
         (b.dataset.tab === 'resources' && (tabId === 'res-sub' || tabId === 'layout-editor')) ||
@@ -609,8 +657,8 @@
       }
       block.querySelector('[data-ft]').onclick = () => { S.collapsedFolders[fk] = !collapsed; S.openResView('images'); };
       block.querySelector('[data-up]').onclick = () => {
-        S.pickUpload('image/*', 'image:' + folder, (fname) => {
-          S.proj.resources.images[folder].push({ id: S.uid('img'), name: fname.replace(/\.\w+$/, ''), file: fname });
+        S.pickUpload('image/*', 'image:' + folder, (fname, file) => {
+          S.proj.resources.images[folder].push({ id: S.uid('img'), name: (file && file.prettyName) || fname.replace(/\.\w+$/, ''), file: fname });
           S.persistProject(true); S.openResView('images'); S.toast('Загружено: ' + fname);
         });
       };
@@ -682,8 +730,8 @@
       }
       block.querySelector('[data-ft]').onclick = () => { S.collapsedFolders[fk] = !collapsed; S.openResView('audio'); };
       block.querySelector('[data-up]').onclick = () => {
-        S.pickUpload('audio/*', 'audio:' + folder, (fname) => {
-          S.proj.resources.audio[folder].push({ id: S.uid('aud'), name: fname.replace(/\.\w+$/, ''), file: fname, duration: 0 });
+        S.pickUpload('audio/*', 'audio:' + folder, (fname, file) => {
+          S.proj.resources.audio[folder].push({ id: S.uid('aud'), name: (file && file.prettyName) || fname.replace(/\.\w+$/, ''), file: fname, duration: 0 });
           S.persistProject(true); S.openResView('audio'); S.toast('Аудио добавлено');
         });
       };
@@ -695,7 +743,7 @@
   function renderVideosView(body) {
     const list = S.proj.resources.videos || [];
     body.innerHTML = '<div class="folder-head"><strong>Видеофайлы (' + list.length + ')</strong><button id="up-vid" class="btn-solid btn-sm">↑ Загрузить</button></div>';
-    if (!list.length) body.innerHTML += '<div class="upload-zone" id="dz-vid"><span>Загрузить MP4 / WebM (для катсцен и видео-фонов)</span></div>';
+    if (!list.length) { const dzEl = document.createElement('div'); dzEl.className = 'upload-zone'; dzEl.id = 'dz-vid'; dzEl.innerHTML = '<span>+ Нажми, чтобы загрузить MP4 / WebM</span>'; body.appendChild(dzEl); }
     list.forEach((v) => {
       const card = document.createElement('div'); card.className = 'var-card';
       card.innerHTML = '<div class="var-top"><strong>' + E.escapeHtml(v.name) + '</strong><span class="badge">Видео</span></div><span class="muted-xs">' + E.escapeHtml(v.file) + '</span>';
@@ -1097,7 +1145,7 @@
     body.innerHTML = '<div class="folder-head"><span>Макеты (' + list.length + ')</span><button class="btn-solid btn-sm" id="add-lay">+ Добавить</button></div>' +
       '<div class="media-grid">' + list.map((l) =>
         '<div class="media-card" data-lid="' + l.id + '"><div class="media-thumb" style="background:#323232;font-size:11px;color:#EEE;padding:6px;text-align:center;flex-direction:column;gap:3px"><strong>' + E.escapeHtml(l.name) + '</strong><span class="muted-xs">' + (l.elements ? l.elements.length : 0) + ' элем.</span></div>' +
-        '<div class="media-cap">' + (typeLbl[l.type] || l.type) + (l.isFragment ? ' · фрагм.' : '') + '</div></div>'
+        '<div class="media-cap">' + (typeLbl[l.type] || l.type) + (l.isFragment ? ' · фрагм.' : '') + (l.useCustomRuntime ? ' · ★ вкл.' : '') + '</div></div>'
       ).join('') + '</div>';
     document.getElementById('add-lay').onclick = () => {
       const nl = { id: S.uid('lay'), name: 'Свой макет ' + (list.length + 1), folder: 'Default', type: 'universal', isFragment: false, useCustomRuntime: true, previewBg: 'demo_bg_room.png', tags: [], elements: [
@@ -1369,7 +1417,7 @@
     body.innerHTML = '<div class="folder-head"><span>Глобальные триггеры (' + list.length + ')</span><button class="btn-solid btn-sm" id="add-trig-btn">+ Добавить</button></div>' +
       '<div class="muted-xs">Автоматические реакции по всему проекту: например, «как только доверие ≥ 2 — показать достижение или сменить музыку».</div>';
     body.querySelector('#add-trig-btn').onclick = () => openTriggerForm(null);
-    if (!list.length) body.innerHTML += '<div class="upload-zone" id="dz-trig"><span>+ Создать первый триггер</span></div>';
+    if (!list.length) { const dzEl = document.createElement('div'); dzEl.className = 'upload-zone'; dzEl.id = 'dz-trig'; dzEl.innerHTML = '<span>+ Создать первый триггер</span>'; body.appendChild(dzEl); }
     list.forEach((tr) => {
       const card = document.createElement('div'); card.className = 'var-card';
       const wv = tr.watchVarId ? E.getVarById(S.proj, tr.watchVarId) : null;
@@ -1498,10 +1546,24 @@
   function applyPlayerFitMode(mode) {
     S.poFitMode = mode;
     const host = document.getElementById('po-stage-host');
+    const iframe = document.getElementById('po-iframe');
     host.className = 'po-stage-host mode-' + mode;
+    if (mode === 'rot90' && iframe) {
+      const w = host.clientWidth || window.innerWidth;
+      const h = host.clientHeight || (window.innerHeight - 48);
+      iframe.style.width = h + 'px';
+      iframe.style.height = w + 'px';
+    } else if (iframe) {
+      iframe.style.width = '';
+      iframe.style.height = '';
+    }
     const lbl = { wide: '16:9', port: '9:16', fill: 'Весь', rot90: '90°' };
     document.getElementById('po-fit').textContent = lbl[mode] || mode;
   }
+  window.addEventListener('resize', () => {
+    const ov = document.getElementById('player-overlay');
+    if (ov && !ov.classList.contains('hidden') && S.poFitMode === 'rot90') applyPlayerFitMode('rot90');
+  });
 
   S.openPlayerOverlay = function (startSceneId, startSectionId, startLineIdx) {
     if (!S.proj) return;
@@ -1584,8 +1646,8 @@
   });
 
   // --- Native Callbacks ---
-  window.RP_ON_MEDIA_ADDED = function (filename) {
-    if (window._rpPendingUploadCb) { const cb = window._rpPendingUploadCb; window._rpPendingUploadCb = null; cb(filename); }
+  window.RP_ON_MEDIA_ADDED = function (filename, origName) {
+    if (window._rpPendingUploadCb) { const cb = window._rpPendingUploadCb; window._rpPendingUploadCb = null; cb(filename, { prettyName: origName || '' }); }
     else S.toast('Файл добавлен: ' + filename);
   };
   window.RP_ON_ICON_PICKED = function (path, name) { S.customIconPath = path; S.toast('Иконка: ' + name); };

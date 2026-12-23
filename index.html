@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#141414">
-  <title>RenPocket Studio v2.2</title>
+  <title>RenPocket Studio v2.3</title>
   <link rel="stylesheet" href="studio.css">
 </head>
 <body>
@@ -35,7 +35,7 @@
       </section>
 
       <footer class="proj-footer">
-        <span>RenPocket Studio 2.2.0</span>
+        <span>RenPocket Studio 2.3.0</span>
         <button id="btn-global-settings" class="ic-btn-plain" title="Глобальные настройки" aria-label="Глобальные настройки">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -99,7 +99,7 @@
         <div id="res-sub-body" class="sub-body"></div>
       </section>
 
-      <!-- LAYOUT VISUAL EDITOR (v2.1 Full Interactive Drag + Complete Inspector!) -->
+      <!-- LAYOUT VISUAL EDITOR (v2.3 Zero-Overlap Tabbed Mobile Layout Editor!) -->
       <section id="tab-layout-editor" class="ws-tab full-tab">
         <header class="sub-header">
           <div class="sub-title-wrap">
@@ -114,7 +114,7 @@
             </div>
           </div>
         </header>
-        <div class="lay-canvas-wrap">
+        <div id="lay-canvas-wrap" class="lay-canvas-wrap">
           <div id="lay-canvas" class="lay-canvas"></div>
           <div class="lay-canvas-bar">
             <label class="lay-snap-lbl"><input id="lay-snap" type="checkbox" checked> Сетка 10px</label>
@@ -122,21 +122,31 @@
               <button id="lay-undo" class="btn-ghost-xs" title="Отменить">↺</button>
               <button id="lay-redo" class="btn-ghost-xs" title="Повторить">↻</button>
               <button id="lay-bg-pick" class="btn-ghost-xs">Фон</button>
+              <button id="lay-cv-toggle" class="btn-ghost-xs" title="Свернуть/развернуть холст">▴</button>
             </div>
           </div>
         </div>
         <div class="lay-lower">
-          <div class="lay-bar">
-            <strong>Элементы <span id="lay-el-count" class="muted-xs"></span></strong>
-            <div class="row-gap">
-              <button id="lay-up" class="ic-btn-sm" title="Выше">↑</button>
-              <button id="lay-down" class="ic-btn-sm" title="Ниже">↓</button>
-              <button id="lay-add-child" class="btn-ghost-xs hidden" title="В контейнер">+ Внутрь</button>
-              <button id="lay-add" class="ic-btn-sm" title="Добавить элемент">+</button>
-            </div>
+          <div id="lay-lower-tabs" class="lay-lower-tabs">
+            <button data-lpane="tree" class="active">Слои <span id="lay-el-count"></span></button>
+            <button data-lpane="basic">Осн.</button>
+            <button data-lpane="trans">Трансф.</button>
+            <button data-lpane="style">Вид</button>
+            <button data-lpane="content">Контент</button>
           </div>
-          <div id="lay-tree" class="lay-tree"></div>
-          <div id="lay-inspector" class="lay-inspector hidden"></div>
+          <div id="lay-tree-pane" class="lay-pane active">
+            <div class="lay-bar">
+              <span class="muted-xs" id="lay-sel-hint">Выбери элемент</span>
+              <div class="row-gap">
+                <button id="lay-up" class="ic-btn-sm" title="Выше">↑</button>
+                <button id="lay-down" class="ic-btn-sm" title="Ниже">↓</button>
+                <button id="lay-add-child" class="btn-ghost-xs hidden" title="В контейнер">+ Внутрь</button>
+                <button id="lay-add" class="ic-btn-sm" title="Добавить элемент">+</button>
+              </div>
+            </div>
+            <div id="lay-tree" class="lay-tree"></div>
+          </div>
+          <div id="lay-inspector" class="lay-pane lay-inspector"></div>
         </div>
       </section>
 
@@ -199,7 +209,8 @@
             <div class="se-section-head">
               <strong id="se-section-title">Раздел 1</strong>
               <div class="row-gap">
-                <button id="btn-se-batch" class="btn-ghost-xs" title="Массовая вставка">Вставить текстом</button>
+                <button id="btn-se-addline" class="btn-solid btn-sm" style="min-height:28px;padding:0 9px;font-size:11.5px">+ Строка</button>
+                <button id="btn-se-batch" class="btn-ghost-xs" title="Массовая вставка">Текст пачкой</button>
                 <button id="btn-se-sec-more" class="ic-btn-plain"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
               </div>
             </div>

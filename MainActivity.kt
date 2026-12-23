@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.webkit.JavascriptInterface
+import android.webkit.MimeTypeMap
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -33,10 +34,15 @@ class MainActivity : AppCompatActivity() {
     private val pickMediaLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val pid = pendingMediaProjectId ?: return@registerForActivityResult
         if (uri != null) {
-            val name = queryDisplayName(uri) ?: "media_${System.currentTimeMillis()}.png"
+            val name = queryDisplayName(uri) ?: "media_${System.currentTimeMillis()}"
+            val mime = contentResolver.getType(uri)
+            val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "png"
             lifecycleScope.launch(Dispatchers.IO) {
-                runCatching { projects.importMedia(pid, uri, name) }
-                    .onSuccess { savedName -> evalJs("window.RP_ON_MEDIA_ADDED && window.RP_ON_MEDIA_ADDED(${JSONObject.quote(savedName)})") }
+                runCatching { projects.importMedia(pid, uri, name, ext) }
+                    .onSuccess { savedName ->
+                        val pretty = name.substringBeforeLast('.').ifBlank { savedName.substringBeforeLast('.') }
+                        evalJs("window.RP_ON_MEDIA_ADDED && window.RP_ON_MEDIA_ADDED(${JSONObject.quote(savedName)}, ${JSONObject.quote(pretty)})")
+                    }
                     .onFailure { err -> notifyError("Ошибка импорта файла", err) }
             }
         }
