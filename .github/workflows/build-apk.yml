@@ -1,4 +1,4 @@
-name: Build RenPocket Studio v2.2 & Android Runtime
+name: Build RenPocket Studio v2.3 & Android Runtime
 
 on:
   push:
@@ -88,7 +88,7 @@ jobs:
                   minSdk 24
                   targetSdk 34
                   versionCode 1
-                  versionName '2.2.0'
+                  versionName '2.3.0'
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
@@ -179,8 +179,8 @@ jobs:
                   applicationId 'com.renpocket.studio'
                   minSdk 24
                   targetSdk 34
-                  versionCode 4
-                  versionName '2.2.0'
+                  versionCode 5
+                  versionName '2.3.0'
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
@@ -212,12 +212,12 @@ jobs:
             exit 1
           fi
           cd ..
-          cp studio_app/app/build/outputs/apk/debug/app-debug.apk RenPocketStudio-v2.2.apk
+          cp studio_app/app/build/outputs/apk/debug/app-debug.apk RenPocketStudio-v2.3.apk
 
       - name: Upload APKs as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: RenPocket-v2.2-APKs
+          name: RenPocket-v2.3-APKs
           path: |
-            RenPocketStudio-v2.2.apk
+            RenPocketStudio-v2.3.apk
             runtime-android-template.apk
