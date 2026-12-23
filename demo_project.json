@@ -1,0 +1,1450 @@
+{
+  "schemaVersion": 2,
+  "meta": {
+    "id": "demo_sunset",
+    "title": "Последний рейс до заката",
+    "packageId": "com.renpocket.demo.sunset",
+    "version": "1.0.0",
+    "language": "ru",
+    "resolution": "1920x1080",
+    "width": 1920,
+    "height": 1080,
+    "orientation": "landscape",
+    "cover": "demo_bg_rooftop.png",
+    "author": "RenPocket Studio",
+    "autoDimSpeakers": true,
+    "autoSpeakBounce": true,
+    "showHudVars": [
+      "var_trust"
+    ],
+    "endingGalleryEnabled": true,
+    "createdAt": "2026-12-23T06:00:00Z",
+    "updatedAt": "2026-12-23T07:00:00Z"
+  },
+  "settings": {
+    "theme": "graphite",
+    "textSpeed": 34,
+    "autoDelay": 2200,
+    "allowSkipUnread": true,
+    "quickButtons": [
+      "back",
+      "skip",
+      "auto",
+      "save",
+      "option"
+    ],
+    "keys": {
+      "advance": "Space",
+      "skip": "Control",
+      "auto": "a",
+      "save": "s",
+      "back": "ArrowLeft"
+    }
+  },
+  "characters": [
+    {
+      "id": "char_rin",
+      "name": "Рин",
+      "color": "#EAEAEA",
+      "avatar": "demo_char_rin_happy.png",
+      "tags": [
+        "Главная",
+        "Студия"
+      ],
+      "sprites": [
+        {
+          "id": "spr_rin_happy",
+          "name": "Улыбка",
+          "folder": "По умолчанию",
+          "file": "demo_char_rin_happy.png"
+        },
+        {
+          "id": "spr_rin_think",
+          "name": "Задумчивость",
+          "folder": "По умолчанию",
+          "file": "demo_char_rin_think.png"
+        }
+      ]
+    },
+    {
+      "id": "char_radio",
+      "name": "Голос из рации",
+      "color": "#9BA8C7",
+      "avatar": "",
+      "tags": [
+        "Эпизод"
+      ],
+      "sprites": []
+    }
+  ],
+  "variables": [
+    {
+      "id": "var_player_name",
+      "name": "Player Name",
+      "description": "Имя игрока, которое можно спросить в любой сцене.",
+      "tags": [
+        "Игрок"
+      ],
+      "scope": "run",
+      "type": "text",
+      "isEnum": false,
+      "enumValues": [],
+      "defaultValue": "Путник",
+      "computed": false,
+      "formula": ""
+    },
+    {
+      "id": "var_trust",
+      "name": "trust_rin",
+      "description": "Уровень доверия Рин. Влияет на финал на крыше.",
+      "tags": [
+        "Отношения"
+      ],
+      "scope": "run",
+      "type": "number",
+      "isEnum": false,
+      "enumValues": [],
+      "defaultValue": 0,
+      "computed": false,
+      "formula": ""
+    },
+    {
+      "id": "var_clue_sketch",
+      "name": "clue_sketch",
+      "description": "Найден ли эскиз на столе студии.",
+      "tags": [
+        "Улики"
+      ],
+      "scope": "run",
+      "type": "bool",
+      "isEnum": false,
+      "enumValues": [],
+      "defaultValue": false,
+      "computed": false,
+      "formula": ""
+    },
+    {
+      "id": "var_route_mood",
+      "name": "route_mood",
+      "description": "Состояние маршрута (перечисление).",
+      "tags": [
+        "Система"
+      ],
+      "scope": "run",
+      "type": "text",
+      "isEnum": true,
+      "enumValues": [
+        "спокойно",
+        "тепло",
+        "искра"
+      ],
+      "defaultValue": "спокойно",
+      "computed": false,
+      "formula": ""
+    },
+    {
+      "id": "var_is_close",
+      "name": "is_close_friend",
+      "description": "Вычисляется автоматически: доверие >= 2.",
+      "tags": [
+        "Вычисляемая"
+      ],
+      "scope": "run",
+      "type": "bool",
+      "isEnum": false,
+      "enumValues": [],
+      "defaultValue": false,
+      "computed": true,
+      "formula": "trust_rin >= 2"
+    },
+    {
+      "id": "var_endings_seen",
+      "name": "endings_seen_count",
+      "description": "Хранится между прохождениями (учётная запись).",
+      "tags": [
+        "Прогресс"
+      ],
+      "scope": "account",
+      "type": "number",
+      "isEnum": false,
+      "enumValues": [],
+      "defaultValue": 0,
+      "computed": false,
+      "formula": ""
+    }
+  ],
+  "resources": {
+    "images": {
+      "Background": [
+        {
+          "id": "img_bg_room",
+          "name": "Студия (закат)",
+          "file": "demo_bg_room.png"
+        },
+        {
+          "id": "img_bg_rooftop",
+          "name": "Крыша (сумерки)",
+          "file": "demo_bg_rooftop.png"
+        }
+      ],
+      "CG": [
+        {
+          "id": "img_cg_rooftop",
+          "name": "CG Крыша",
+          "file": "demo_bg_rooftop.png"
+        }
+      ],
+      "UI": [
+        {
+          "id": "ui_dlg",
+          "name": "dialogue_box",
+          "file": "ui_dialogue_box.png"
+        },
+        {
+          "id": "ui_nvl",
+          "name": "dialogue_box_nvl",
+          "file": "ui_dialogue_nvl.png"
+        },
+        {
+          "id": "ui_ch",
+          "name": "choice_box",
+          "file": "ui_choice_box.png"
+        },
+        {
+          "id": "ui_ch_a",
+          "name": "choice_box_activated",
+          "file": "ui_choice_box_active.png"
+        },
+        {
+          "id": "ui_sl_b",
+          "name": "slider_bar",
+          "file": "ui_slider_bar.png"
+        },
+        {
+          "id": "ui_sl_t",
+          "name": "slider_thumb",
+          "file": "ui_slider_thumb.png"
+        }
+      ]
+    },
+    "audio": {
+      "BGM": [],
+      "SFX": [],
+      "Voice": []
+    },
+    "videos": [],
+    "transforms": [
+      {
+        "id": "tr_bl",
+        "name": "Bottom Left",
+        "folder": "Default",
+        "x": 420,
+        "y": 1080,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "anchorX": 0.5,
+        "anchorY": 1.0,
+        "rotation": 0,
+        "pivotX": 420,
+        "pivotY": 1080,
+        "isAvatar": false
+      },
+      {
+        "id": "tr_bc",
+        "name": "Bottom Center",
+        "folder": "Default",
+        "x": 960,
+        "y": 1080,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "anchorX": 0.5,
+        "anchorY": 1.0,
+        "rotation": 0,
+        "pivotX": 960,
+        "pivotY": 1080,
+        "isAvatar": false
+      },
+      {
+        "id": "tr_br",
+        "name": "Bottom Right",
+        "folder": "Default",
+        "x": 1500,
+        "y": 1080,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "anchorX": 0.5,
+        "anchorY": 1.0,
+        "rotation": 0,
+        "pivotX": 1500,
+        "pivotY": 1080,
+        "isAvatar": false
+      },
+      {
+        "id": "tr_cc",
+        "name": "Center Center",
+        "folder": "Default",
+        "x": 960,
+        "y": 540,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "rotation": 0,
+        "pivotX": 960,
+        "pivotY": 540,
+        "isAvatar": false
+      },
+      {
+        "id": "tr_av",
+        "name": "Avatar",
+        "folder": "Default",
+        "x": 160,
+        "y": 900,
+        "scaleX": 0.45,
+        "scaleY": 0.45,
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "rotation": 0,
+        "pivotX": 160,
+        "pivotY": 900,
+        "isAvatar": true
+      }
+    ],
+    "animations": [
+      {
+        "id": "an_crossfade",
+        "name": "Crossfade",
+        "folder": "Transitions",
+        "type": "transition",
+        "duration": 0.5,
+        "cssPreset": "fade"
+      },
+      {
+        "id": "an_fadethru",
+        "name": "Fade-through",
+        "folder": "Transitions",
+        "type": "transition",
+        "duration": 0.8,
+        "cssPreset": "fadeThrough"
+      },
+      {
+        "id": "an_slidemask",
+        "name": "Slide Mask 1s",
+        "folder": "Transitions",
+        "type": "transition",
+        "duration": 1.0,
+        "cssPreset": "slideMask"
+      },
+      {
+        "id": "an_posauto",
+        "name": "Position auto 0.3s",
+        "folder": "Updates",
+        "type": "update",
+        "duration": 0.3,
+        "cssPreset": "move"
+      },
+      {
+        "id": "an_fadeinout",
+        "name": "Fade in and out 4s",
+        "folder": "Updates",
+        "type": "update",
+        "duration": 4.0,
+        "cssPreset": "pulseFade"
+      }
+    ],
+    "audioEffects": [
+      {
+        "id": "ae_fadein",
+        "name": "Fade in 1s",
+        "folder": "Default",
+        "type": "update",
+        "duration": 1000,
+        "fromVol": 0,
+        "toVol": 100,
+        "filter": "none"
+      },
+      {
+        "id": "ae_fadeout",
+        "name": "Fade out 1s",
+        "folder": "Default",
+        "type": "update",
+        "duration": 1000,
+        "fromVol": 100,
+        "toVol": 0,
+        "filter": "none"
+      },
+      {
+        "id": "ae_crossfade",
+        "name": "Crossfade 1s",
+        "folder": "Default",
+        "type": "transition",
+        "duration": 1000,
+        "fromVol": 100,
+        "toVol": 0,
+        "inFrom": 0,
+        "inTo": 100,
+        "filter": "none"
+      },
+      {
+        "id": "ae_fadethru",
+        "name": "Fade-through 1s",
+        "folder": "Default",
+        "type": "transition",
+        "duration": 1000,
+        "fromVol": 100,
+        "toVol": 0,
+        "inFrom": 0,
+        "inTo": 100,
+        "filter": "none"
+      },
+      {
+        "id": "ae_radio",
+        "name": "Рация (фильтр)",
+        "folder": "Фильтры",
+        "type": "update",
+        "duration": 0,
+        "fromVol": 90,
+        "toVol": 90,
+        "filter": "radio"
+      },
+      {
+        "id": "ae_muffled",
+        "name": "За дверью",
+        "folder": "Фильтры",
+        "type": "update",
+        "duration": 0,
+        "fromVol": 75,
+        "toVol": 75,
+        "filter": "muffled"
+      }
+    ],
+    "particles": [
+      {
+        "id": "pt_dust",
+        "name": "Пыль в лучах",
+        "kind": "dust",
+        "density": 32,
+        "speed": 0.45,
+        "size": 3,
+        "color": "#FFECC8"
+      },
+      {
+        "id": "pt_snow",
+        "name": "Снег",
+        "kind": "snow",
+        "density": 48,
+        "speed": 1.1,
+        "size": 3,
+        "color": "#EAEAEA"
+      },
+      {
+        "id": "pt_rain",
+        "name": "Дождь",
+        "kind": "rain",
+        "density": 65,
+        "speed": 3.8,
+        "size": 2,
+        "color": "#CBD5E1"
+      },
+      {
+        "id": "pt_petals",
+        "name": "Лепестки",
+        "kind": "petals",
+        "density": 22,
+        "speed": 0.8,
+        "size": 5,
+        "color": "#F5D0D6"
+      },
+      {
+        "id": "pt_sparks",
+        "name": "Искры",
+        "kind": "sparks",
+        "density": 28,
+        "speed": 1.4,
+        "size": 2,
+        "color": "#FFD59A"
+      }
+    ],
+    "spriteSheets": [],
+    "colors": {
+      "bg": "#141414",
+      "panel": "#1E1E1E",
+      "border": "#3A3A3A",
+      "text": "#F0F0F0",
+      "muted": "#9A9A9A",
+      "accent": "#EAEAEA",
+      "choiceBg": "rgba(24,24,24,0.88)",
+      "choiceBorder": "#5E5E5E"
+    },
+    "fonts": [
+      {
+        "id": "fnt_sans",
+        "name": "System Sans",
+        "family": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        "file": ""
+      },
+      {
+        "id": "fnt_serif",
+        "name": "Literary Serif",
+        "family": "Georgia, 'Times New Roman', serif",
+        "file": ""
+      },
+      {
+        "id": "fnt_mono",
+        "name": "Typewriter Mono",
+        "family": "ui-monospace, Menlo, Consolas, monospace",
+        "file": ""
+      }
+    ],
+    "textStyles": [
+      {
+        "id": "ts_dlg",
+        "name": "Dialogue",
+        "fontId": "fnt_sans",
+        "fontSize": 22,
+        "lineHeight": 1.45,
+        "color": "#F0F0F0",
+        "bold": false,
+        "italic": false,
+        "shadow": true,
+        "align": "left"
+      },
+      {
+        "id": "ts_nvl",
+        "name": "NVL Text",
+        "fontId": "fnt_sans",
+        "fontSize": 20,
+        "lineHeight": 1.6,
+        "color": "#EAEAEA",
+        "bold": false,
+        "italic": false,
+        "shadow": false,
+        "align": "left"
+      },
+      {
+        "id": "ts_menu",
+        "name": "Menu Item",
+        "fontId": "fnt_sans",
+        "fontSize": 20,
+        "lineHeight": 1.3,
+        "color": "#F0F0F0",
+        "bold": true,
+        "italic": false,
+        "shadow": true,
+        "align": "center"
+      },
+      {
+        "id": "ts_title",
+        "name": "Title Header",
+        "fontId": "fnt_sans",
+        "fontSize": 42,
+        "lineHeight": 1.2,
+        "color": "#F5F5F5",
+        "bold": true,
+        "italic": false,
+        "shadow": true,
+        "align": "center"
+      }
+    ],
+    "layouts": [
+      {
+        "id": "lay_adv",
+        "name": "Default ADV",
+        "folder": "Default",
+        "type": "adv",
+        "isFragment": false,
+        "tags": [],
+        "elements": [
+          {
+            "id": "e_dlg_bg",
+            "type": "image",
+            "name": "Dialogue Box",
+            "x": 960,
+            "y": 930,
+            "wMode": "fixed",
+            "w": 1760,
+            "hMode": "fixed",
+            "h": 260,
+            "anchor": "bc",
+            "rotation": 0,
+            "opacity": 0.92,
+            "src": "ui_dialogue_box.png",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "e_dlg_txt",
+            "type": "text",
+            "name": "Dialogue Text",
+            "x": 960,
+            "y": 935,
+            "wMode": "fixed",
+            "w": 1620,
+            "hMode": "auto",
+            "h": 140,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "text": "Текст диалога",
+            "textStyleId": "ts_dlg",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "e_dlg_menu",
+            "type": "fragment",
+            "name": "Dialogue Menu",
+            "fragmentId": "lay_menu_frag",
+            "x": 1820,
+            "y": 1030,
+            "wMode": "auto",
+            "w": 520,
+            "hMode": "auto",
+            "h": 48,
+            "anchor": "br",
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "lay_adv_av",
+        "name": "ADV with Avatar",
+        "folder": "Default",
+        "type": "adv",
+        "isFragment": false,
+        "tags": [
+          "Аватар"
+        ],
+        "elements": [
+          {
+            "id": "ea_box",
+            "type": "image",
+            "name": "Dialogue Box",
+            "x": 960,
+            "y": 930,
+            "wMode": "fixed",
+            "w": 1760,
+            "hMode": "fixed",
+            "h": 260,
+            "anchor": "bc",
+            "rotation": 0,
+            "opacity": 0.94,
+            "src": "ui_dialogue_box.png",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "ea_av",
+            "type": "image",
+            "name": "Speaker Avatar",
+            "x": 210,
+            "y": 925,
+            "wMode": "fixed",
+            "w": 180,
+            "hMode": "fixed",
+            "h": 180,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "src": "",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "ea_txt",
+            "type": "text",
+            "name": "Dialogue Text",
+            "x": 1060,
+            "y": 935,
+            "wMode": "fixed",
+            "w": 1340,
+            "hMode": "auto",
+            "h": 140,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "text": "Текст с аватаром",
+            "textStyleId": "ts_dlg",
+            "visible": true,
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "lay_menu_frag",
+        "name": "Dialogue Menu",
+        "folder": "Default",
+        "type": "universal",
+        "isFragment": true,
+        "tags": [
+          "Фрагмент"
+        ],
+        "elements": [
+          {
+            "id": "em_cont",
+            "type": "container",
+            "name": "Quickbar",
+            "direction": "row",
+            "x": 1860,
+            "y": 1045,
+            "wMode": "auto",
+            "w": 480,
+            "hMode": "auto",
+            "h": 42,
+            "anchor": "br",
+            "rotation": 0,
+            "opacity": 0.95,
+            "visible": true,
+            "children": [
+              {
+                "id": "em_t1",
+                "type": "text",
+                "name": "Back Skip Auto Save Option",
+                "x": 0,
+                "y": 0,
+                "wMode": "auto",
+                "w": 420,
+                "hMode": "auto",
+                "h": 32,
+                "anchor": "mr",
+                "rotation": 0,
+                "opacity": 0.9,
+                "text": "Back  Skip  Auto  Save  Option",
+                "textStyleId": "ts_menu",
+                "visible": true,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lay_nvl",
+        "name": "Default NVL",
+        "folder": "Default",
+        "type": "nvl",
+        "isFragment": false,
+        "tags": [],
+        "elements": [
+          {
+            "id": "en_box",
+            "type": "image",
+            "name": "NVL Overlay",
+            "x": 960,
+            "y": 540,
+            "wMode": "fixed",
+            "w": 1760,
+            "hMode": "fixed",
+            "h": 920,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 0.88,
+            "src": "ui_dialogue_nvl.png",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "en_txt",
+            "type": "text",
+            "name": "NVL Lines",
+            "x": 960,
+            "y": 540,
+            "wMode": "fixed",
+            "w": 1520,
+            "hMode": "auto",
+            "h": 760,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "text": "Полноэкранный режим NVL",
+            "textStyleId": "ts_nvl",
+            "visible": true,
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "lay_choice",
+        "name": "Default Choice",
+        "folder": "Default",
+        "type": "choice",
+        "isFragment": false,
+        "tags": [],
+        "elements": [
+          {
+            "id": "ec_box",
+            "type": "image",
+            "name": "Choice Bar",
+            "x": 960,
+            "y": 460,
+            "wMode": "fixed",
+            "w": 1080,
+            "hMode": "fixed",
+            "h": 78,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 0.95,
+            "src": "ui_choice_box.png",
+            "visible": true,
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "lay_title",
+        "name": "Title",
+        "folder": "Default",
+        "type": "universal",
+        "isFragment": false,
+        "tags": [],
+        "elements": [
+          {
+            "id": "et_bg",
+            "type": "image",
+            "name": "Background",
+            "x": 960,
+            "y": 540,
+            "wMode": "fixed",
+            "w": 1920,
+            "hMode": "fixed",
+            "h": 1080,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "src": "demo_bg_rooftop.png",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "et_title",
+            "type": "text",
+            "name": "Title",
+            "x": 960,
+            "y": 290,
+            "wMode": "auto",
+            "w": 900,
+            "hMode": "auto",
+            "h": 90,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "text": "Последний рейс до заката",
+            "textStyleId": "ts_title",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "et_menu",
+            "type": "container",
+            "name": "Container",
+            "direction": "col",
+            "x": 960,
+            "y": 620,
+            "wMode": "auto",
+            "w": 360,
+            "hMode": "auto",
+            "h": 240,
+            "anchor": "tc",
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "children": [
+              {
+                "id": "et_b1",
+                "type": "text",
+                "name": "Start Button",
+                "x": 0,
+                "y": 0,
+                "wMode": "fixed",
+                "w": 300,
+                "hMode": "auto",
+                "h": 54,
+                "anchor": "tc",
+                "rotation": 0,
+                "opacity": 1,
+                "text": "НАЧАТЬ",
+                "textStyleId": "ts_menu",
+                "visible": true,
+                "children": []
+              },
+              {
+                "id": "et_b2",
+                "type": "text",
+                "name": "Load Button",
+                "x": 0,
+                "y": 64,
+                "wMode": "fixed",
+                "w": 300,
+                "hMode": "auto",
+                "h": 54,
+                "anchor": "tc",
+                "rotation": 0,
+                "opacity": 1,
+                "text": "ЗАГРУЗИТЬ",
+                "textStyleId": "ts_menu",
+                "visible": true,
+                "children": []
+              },
+              {
+                "id": "et_b3",
+                "type": "text",
+                "name": "Gallery Button",
+                "x": 0,
+                "y": 128,
+                "wMode": "fixed",
+                "w": 300,
+                "hMode": "auto",
+                "h": 54,
+                "anchor": "tc",
+                "rotation": 0,
+                "opacity": 1,
+                "text": "ГАЛЕРЕЯ",
+                "textStyleId": "ts_menu",
+                "visible": true,
+                "children": []
+              },
+              {
+                "id": "et_b4",
+                "type": "text",
+                "name": "Options Button",
+                "x": 0,
+                "y": 192,
+                "wMode": "fixed",
+                "w": 300,
+                "hMode": "auto",
+                "h": 54,
+                "anchor": "tc",
+                "rotation": 0,
+                "opacity": 1,
+                "text": "НАСТРОЙКИ",
+                "textStyleId": "ts_menu",
+                "visible": true,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lay_menu_page",
+        "name": "Menu Page",
+        "folder": "Default",
+        "type": "universal",
+        "isFragment": false,
+        "tags": [],
+        "elements": [
+          {
+            "id": "ep_s1",
+            "type": "slider",
+            "name": "Text Speed Slider",
+            "x": 960,
+            "y": 360,
+            "wMode": "fixed",
+            "w": 680,
+            "hMode": "fixed",
+            "h": 28,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "src": "ui_slider_bar.png",
+            "visible": true,
+            "children": []
+          },
+          {
+            "id": "ep_s2",
+            "type": "slider",
+            "name": "Music Volume Slider",
+            "x": 960,
+            "y": 480,
+            "wMode": "fixed",
+            "w": 680,
+            "hMode": "fixed",
+            "h": 28,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "src": "ui_slider_bar.png",
+            "visible": true,
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "lay_confirm",
+        "name": "Confirm go to title",
+        "folder": "Default",
+        "type": "confirm",
+        "isFragment": false,
+        "tags": [],
+        "elements": [
+          {
+            "id": "ecf_t",
+            "type": "text",
+            "name": "Question",
+            "x": 960,
+            "y": 490,
+            "wMode": "auto",
+            "w": 600,
+            "hMode": "auto",
+            "h": 60,
+            "anchor": "mc",
+            "rotation": 0,
+            "opacity": 1,
+            "text": "Вернуться на титульный экран?",
+            "textStyleId": "ts_menu",
+            "visible": true,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "sc_splash",
+      "title": "Splash Screen",
+      "type": "system_splash",
+      "x": 280,
+      "y": 110,
+      "nextSceneId": "sc_title",
+      "nextSectionId": "",
+      "layoutId": "",
+      "isEnding": false,
+      "note": "Логотип студии (1.4с)",
+      "tag": "Система",
+      "sections": [
+        {
+          "id": "sec_splash_1",
+          "name": "Основной",
+          "lines": []
+        }
+      ]
+    },
+    {
+      "id": "sc_title",
+      "title": "Title",
+      "type": "system_title",
+      "x": 280,
+      "y": 290,
+      "nextSceneId": "sc_prologue",
+      "nextSectionId": "sec_prol_1",
+      "layoutId": "lay_title",
+      "isEnding": false,
+      "note": "Титульный экран игры",
+      "tag": "Система",
+      "sections": [
+        {
+          "id": "sec_title_1",
+          "name": "Меню",
+          "lines": []
+        }
+      ]
+    },
+    {
+      "id": "sc_prologue",
+      "title": "Prologue",
+      "type": "story",
+      "x": 560,
+      "y": 290,
+      "nextSceneId": "sc_rooftop",
+      "nextSectionId": "sec_roof_1",
+      "layoutId": "lay_adv",
+      "isEnding": false,
+      "note": "Стартовая сцена в студии",
+      "tag": "Готово",
+      "sections": [
+        {
+          "id": "sec_prol_1",
+          "name": "Студия на закате",
+          "lines": [
+            {
+              "id": "l_1",
+              "text": "Тёплый свет ложится на столы студии, будто город решил подарить нам ещё десять лишних минут до вечера.",
+              "speakerId": "",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": false,
+              "layoutId": "lay_adv",
+              "actions": [
+                {
+                  "id": "a_bg1",
+                  "type": "bg",
+                  "file": "demo_bg_room.png",
+                  "transformMode": "list",
+                  "transformId": "tr_cc",
+                  "animId": "an_crossfade",
+                  "filter": "none",
+                  "galleryCg": false
+                },
+                {
+                  "id": "a_pt1",
+                  "type": "particles",
+                  "presetId": "pt_dust",
+                  "enabled": true
+                }
+              ]
+            },
+            {
+              "id": "l_2",
+              "text": "Привет, {{var:var_player_name}}! Я уже думала, что придётся собирать новую главу в одиночестве.",
+              "speakerId": "char_rin",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": false,
+              "layoutId": "lay_adv",
+              "actions": [
+                {
+                  "id": "a_ch1",
+                  "type": "char",
+                  "charId": "char_rin",
+                  "spriteId": "spr_rin_happy",
+                  "file": "demo_char_rin_happy.png",
+                  "slot": "rin",
+                  "remove": false,
+                  "transformMode": "list",
+                  "transformId": "tr_bc",
+                  "animId": "an_posauto"
+                }
+              ]
+            },
+            {
+              "id": "l_3",
+              "text": "Теперь всё работает без единой строчки кода — сцены, эмоции, переменные и сборка APK прямо с телефона.",
+              "speakerId": "char_rin",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": false,
+              "layoutId": "lay_adv",
+              "actions": []
+            },
+            {
+              "id": "l_4",
+              "text": "Что ответишь Рин?",
+              "speakerId": "",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": false,
+              "layoutId": "lay_adv",
+              "actions": [
+                {
+                  "id": "a_cho1",
+                  "type": "choice",
+                  "layoutId": "lay_choice",
+                  "timerSec": 0,
+                  "timeoutSceneId": "",
+                  "choices": [
+                    {
+                      "id": "ch_1",
+                      "text": "Звучит мощно! Пойдём на крышу проверять ветки",
+                      "action": "jump",
+                      "sceneId": "sc_rooftop",
+                      "sectionId": "sec_roof_1",
+                      "animId": "an_crossfade",
+                      "condVar": "",
+                      "condOp": "==",
+                      "condVal": "",
+                      "mutations": [
+                        {
+                          "varId": "var_trust",
+                          "op": "+=",
+                          "value": "2"
+                        },
+                        {
+                          "varId": "var_route_mood",
+                          "op": "=",
+                          "value": "искра"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "ch_2",
+                      "text": "Просто полюбоваться закатом",
+                      "action": "jump",
+                      "sceneId": "sc_rooftop",
+                      "sectionId": "sec_roof_1",
+                      "animId": "an_fadethru",
+                      "condVar": "",
+                      "condOp": "==",
+                      "condVal": "",
+                      "mutations": [
+                        {
+                          "varId": "var_trust",
+                          "op": "+=",
+                          "value": "1"
+                        },
+                        {
+                          "varId": "var_route_mood",
+                          "op": "=",
+                          "value": "тепло"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sc_rooftop",
+      "title": "Крыша",
+      "type": "story",
+      "x": 840,
+      "y": 290,
+      "nextSceneId": "",
+      "nextSectionId": "",
+      "layoutId": "lay_adv",
+      "isEnding": false,
+      "note": "Проверка доверия -> финал",
+      "tag": "Готово",
+      "sections": [
+        {
+          "id": "sec_roof_1",
+          "name": "Разговор под луной",
+          "lines": [
+            {
+              "id": "lr_1",
+              "text": "На крыше ветер пахнет дождём и неоном. Внизу зажигаются первые окна вечернего города.",
+              "speakerId": "",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": false,
+              "layoutId": "lay_adv",
+              "actions": [
+                {
+                  "id": "ar_bg",
+                  "type": "bg",
+                  "file": "demo_bg_rooftop.png",
+                  "transformMode": "list",
+                  "transformId": "tr_cc",
+                  "animId": "an_crossfade",
+                  "filter": "none",
+                  "galleryCg": true
+                },
+                {
+                  "id": "ar_ch",
+                  "type": "char",
+                  "charId": "char_rin",
+                  "spriteId": "spr_rin_think",
+                  "file": "demo_char_rin_think.png",
+                  "slot": "rin",
+                  "remove": false,
+                  "transformMode": "list",
+                  "transformId": "tr_br",
+                  "animId": "an_posauto"
+                },
+                {
+                  "id": "ar_pt",
+                  "type": "particles",
+                  "presetId": "pt_dust",
+                  "enabled": false
+                }
+              ]
+            },
+            {
+              "id": "lr_2",
+              "text": "Доверие сейчас равно {{var:var_trust}}, а настроение — {{var:var_route_mood}}.",
+              "speakerId": "char_rin",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": false,
+              "layoutId": "lay_adv",
+              "actions": []
+            },
+            {
+              "id": "lr_3",
+              "text": "Посмотрим, какая концовка откроется!",
+              "speakerId": "char_rin",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": false,
+              "layoutId": "lay_adv",
+              "actions": [
+                {
+                  "id": "ar_cond",
+                  "type": "condition",
+                  "varId": "var_trust",
+                  "op": ">=",
+                  "value": "2",
+                  "thenSceneId": "sc_end_bright",
+                  "thenSectionId": "sec_eb_1",
+                  "elseSceneId": "sc_end_warm",
+                  "elseSectionId": "sec_ew_1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sc_end_bright",
+      "title": "Искра релиза",
+      "type": "story",
+      "x": 1120,
+      "y": 170,
+      "nextSceneId": "",
+      "nextSectionId": "",
+      "layoutId": "lay_nvl",
+      "isEnding": true,
+      "endingType": "good",
+      "endingTitle": "Искра релиза",
+      "endingDesc": "Максимальное доверие Рин — новелла готова к релизу!",
+      "galleryCg": "demo_bg_rooftop.png",
+      "note": "Хорошая концовка",
+      "tag": "Финал",
+      "sections": [
+        {
+          "id": "sec_eb_1",
+          "name": "Эпилог",
+          "lines": [
+            {
+              "id": "leb_1",
+              "text": "✦ Хорошая концовка: «Искра релиза».",
+              "speakerId": "char_rin",
+              "useCustomName": true,
+              "customName": "ФИНАЛ",
+              "appendPrev": false,
+              "layoutId": "lay_nvl",
+              "actions": [
+                {
+                  "id": "aeb_ch",
+                  "type": "char",
+                  "charId": "char_rin",
+                  "spriteId": "spr_rin_happy",
+                  "file": "demo_char_rin_happy.png",
+                  "slot": "rin",
+                  "remove": false,
+                  "transformMode": "list",
+                  "transformId": "tr_bc",
+                  "animId": "an_crossfade"
+                },
+                {
+                  "id": "aeb_v",
+                  "type": "varSet",
+                  "varId": "var_endings_seen",
+                  "op": "+=",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": "leb_2",
+              "text": "Сюжет сохранён в Галерее концовок. Доверие Рин: {{var:var_trust}} / 2.",
+              "speakerId": "",
+              "useCustomName": false,
+              "customName": "",
+              "appendPrev": true,
+              "layoutId": "lay_nvl",
+              "actions": [
+                {
+                  "id": "aeb_end",
+                  "type": "control",
+                  "cmd": "ending"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sc_end_warm",
+      "title": "Тихий закат",
+      "type": "story",
+      "x": 1120,
+      "y": 390,
+      "nextSceneId": "",
+      "nextSectionId": "",
+      "layoutId": "lay_nvl",
+      "isEnding": true,
+      "endingType": "neutral",
+      "endingTitle": "Тихий закат",
+      "endingDesc": "Спокойный вечер и ещё одна ветка для перепрохождения.",
+      "galleryCg": "demo_bg_room.png",
+      "note": "Нейтральная концовка",
+      "tag": "Финал",
+      "sections": [
+        {
+          "id": "sec_ew_1",
+          "name": "Эпилог",
+          "lines": [
+            {
+              "id": "lew_1",
+              "text": "✦ Тёплая концовка: «Тихий закат». Попробуй выбрать первый вариант, чтобы открыть «Искру релиза»!",
+              "speakerId": "",
+              "useCustomName": true,
+              "customName": "ФИНАЛ",
+              "appendPrev": false,
+              "layoutId": "lay_nvl",
+              "actions": [
+                {
+                  "id": "aew_v",
+                  "type": "varSet",
+                  "varId": "var_endings_seen",
+                  "op": "+=",
+                  "value": "1"
+                },
+                {
+                  "id": "aew_end",
+                  "type": "control",
+                  "cmd": "ending"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "id": "ver_1",
+      "name": "1.0",
+      "actionsCount": 14,
+      "createdAt": "2026-12-23T06:30:00Z",
+      "note": "Демо-версия v2"
+    }
+  ],
+  "platforms": {
+    "android": {
+      "title": "Последний рейс до заката",
+      "packageId": "com.renpocket.demo.sunset",
+      "version": "1.0.0",
+      "orientation": "landscape",
+      "icon": "app_icon.png"
+    },
+    "web": {
+      "title": "Последний рейс до заката",
+      "pwa": true,
+      "orientation": "landscape"
+    },
+    "windows": {
+      "title": "Последний рейс до заката",
+      "width": 1280,
+      "height": 720,
+      "fullscreen": false
+    },
+    "macos": {
+      "title": "Последний рейс до заката",
+      "bundleId": "com.renpocket.demo.sunset"
+    },
+    "ios": {
+      "title": "Последний рейс до заката",
+      "bundleId": "com.renpocket.demo.sunset"
+    }
+  },
+  "localization": {
+    "languages": [
+      "ru",
+      "en"
+    ],
+    "activeLang": "ru",
+    "table": {}
+  }
+}

@@ -55,6 +55,11 @@ class PlayerMainActivity : AppCompatActivity() {
         "mp3" -> "audio/mpeg"
         "ogg" -> "audio/ogg"
         "wav" -> "audio/wav"
+        "mp4" -> "video/mp4"
+        "webm" -> "video/webm"
+        "ttf" -> "font/ttf"
+        "otf" -> "font/otf"
+        "woff2" -> "font/woff2"
         else -> "application/octet-stream"
     }
 

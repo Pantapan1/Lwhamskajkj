@@ -1,4 +1,4 @@
-name: Cloud Export (Windows EXE / macOS DMG / iOS IPA)
+name: Cloud Export v2 (Windows EXE / macOS DMG / iOS Package)
 
 on:
   workflow_dispatch:
@@ -28,21 +28,23 @@ jobs:
           C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /out:RenPocketPlayer.exe WindowsLauncher.cs
           mkdir dist_win\game
           copy RenPocketPlayer.exe dist_win\
-          copy parser.js dist_win\game\
+          copy engine.js dist_win\game\
           copy player.html dist_win\game\
           copy player.css dist_win\game\
           copy player.js dist_win\game\
-          copy demo_script.rpy dist_win\game\
+          copy demo_project.json dist_win\game\game_data.json
           copy demo_bg_*.png dist_win\game\
           copy demo_char_*.png dist_win\game\
+          copy ui_*.png dist_win\game\
+          copy app_icon.png dist_win\game\
           powershell Compress-Archive -Path RenPocketPlayer.exe -DestinationPath runtime-windows.zip -Force
-          powershell Compress-Archive -Path dist_win\* -DestinationPath RenPocketGame-Windows.zip -Force
+          powershell Compress-Archive -Path dist_win\* -DestinationPath RenPocketGame-v2-Windows.zip -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: Windows-Build
+          name: Windows-Build-v2
           path: |
             runtime-windows.zip
-            RenPocketGame-Windows.zip
+            RenPocketGame-v2-Windows.zip
 
   macos-dmg:
     if: inputs.target == 'macos' || inputs.target == 'all'
@@ -61,7 +63,7 @@ jobs:
             <key>CFBundleName</key><string>${SAFE_NAME}</string>
             <key>CFBundleExecutable</key><string>launcher</string>
             <key>CFBundleIdentifier</key><string>${{ inputs.package_id }}</string>
-            <key>CFBundleVersion</key><string>1.0.0</string>
+            <key>CFBundleVersion</key><string>2.0.0</string>
           </dict></plist>
           EOF
           cat > "${SAFE_NAME}.app/Contents/MacOS/launcher" <<'EOF'
@@ -70,32 +72,34 @@ jobs:
           open "$DIR/player.html"
           EOF
           chmod +x "${SAFE_NAME}.app/Contents/MacOS/launcher"
-          cp parser.js player.html player.css player.js demo_script.rpy demo_bg_*.png demo_char_*.png "${SAFE_NAME}.app/Contents/Resources/game/"
+          cp engine.js player.html player.css player.js demo_bg_*.png demo_char_*.png ui_*.png app_icon.png "${SAFE_NAME}.app/Contents/Resources/game/"
+          cp demo_project.json "${SAFE_NAME}.app/Contents/Resources/game/game_data.json"
           zip -r runtime-macos-app.zip "${SAFE_NAME}.app"
-          hdiutil create -volname "${SAFE_NAME}" -srcfolder "${SAFE_NAME}.app" -ov -format UDZO "RenPocketGame-macOS.dmg"
+          hdiutil create -volname "${SAFE_NAME}" -srcfolder "${SAFE_NAME}.app" -ov -format UDZO "RenPocketGame-v2-macOS.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: macOS-Build
+          name: macOS-Build-v2
           path: |
             runtime-macos-app.zip
-            RenPocketGame-macOS.dmg
+            RenPocketGame-v2-macOS.dmg
 
   ios-package:
     if: inputs.target == 'ios' || inputs.target == 'all'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare WKWebView iOS WebApp bundle (unsigned IPA requires Xcode signing secrets)
+      - name: Prepare WKWebView iOS WebApp bundle
         run: |
           mkdir -p ios_bundle/Payload/RenPocket.app/game
-          cp parser.js player.html player.css player.js demo_script.rpy demo_bg_*.png demo_char_*.png ios_bundle/Payload/RenPocket.app/game/
+          cp engine.js player.html player.css player.js demo_bg_*.png demo_char_*.png ui_*.png app_icon.png ios_bundle/Payload/RenPocket.app/game/
+          cp demo_project.json ios_bundle/Payload/RenPocket.app/game/game_data.json
           cat > ios_bundle/README_IOS.txt <<'EOF'
-          Для установки на реальный iPhone без платной Apple-подписи используйте Web/PWA экспорт:
-          откройте папку игры на хостинге через Safari -> «Поделиться» -> «На экран Домой».
-          Для создания подписанного .ipa в Xcode добавьте Apple Team ID и сертификат в GitHub Secrets.
+          Для запуска на iPhone без платной Apple-подписи используйте Web/PWA экспорт:
+          откройте папку игры на хостинге в Safari -> «Поделиться» -> «На экран Домой».
+          Для сборки подписанного .ipa в Xcode добавьте Apple Team ID и сертификат в GitHub Secrets.
           EOF
-          cd ios_bundle && zip -r ../RenPocket-iOS-Package.zip .
+          cd ios_bundle && zip -r ../RenPocket-v2-iOS-Package.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: iOS-Package
-          path: RenPocket-iOS-Package.zip
+          name: iOS-Package-v2
+          path: RenPocket-v2-iOS-Package.zip

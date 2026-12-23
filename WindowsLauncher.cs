@@ -20,6 +20,11 @@ namespace RenPocketLauncher {
                 case ".mp3": return "audio/mpeg";
                 case ".ogg": return "audio/ogg";
                 case ".wav": return "audio/wav";
+                case ".mp4": return "video/mp4";
+                case ".webm": return "video/webm";
+                case ".ttf": return "font/ttf";
+                case ".otf": return "font/otf";
+                case ".woff2": return "font/woff2";
                 default: return "application/octet-stream";
             }
         }

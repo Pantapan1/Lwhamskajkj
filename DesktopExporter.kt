@@ -11,33 +11,25 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Exports Web/PWA bundles (works offline & on iPhone Safari Home Screen),
- * portable Windows launcher ZIPs, macOS .app archives, and triggers GitHub Actions
- * cloud builds for signed iOS (.ipa), macOS (.dmg), and native Windows (.exe).
+ * Exports Web/PWA bundles, portable Windows launcher ZIPs, macOS .app archives,
+ * and triggers GitHub Actions cloud builds for iOS/macOS/Windows.
  */
 object DesktopExporter {
 
     private fun copyEngineAssets(context: Context, zos: ZipOutputStream, prefix: String) {
-        listOf("parser.js", "player.html", "player.css", "player.js").forEach { name ->
-            zos.putNextEntry(ZipEntry("$prefix$name"))
-            context.assets.open("studio/$name").use { it.copyTo(zos) }
-            zos.closeEntry()
+        listOf("engine.js", "player.html", "player.css", "player.js", "app_icon.png").forEach { name ->
+            runCatching {
+                zos.putNextEntry(ZipEntry("$prefix$name"))
+                context.assets.open("studio/$name").use { it.copyTo(zos) }
+                zos.closeEntry()
+            }
         }
     }
 
-    private fun buildGameDataJson(projectDir: File, config: JSONObject): ByteArray {
-        val entry = config.optString("entryScript", "demo_script.rpy")
-        val scriptFile = File(projectDir, entry).takeIf { it.exists() }
-            ?: projectDir.listFiles()?.firstOrNull { it.extension == "rpy" }
-            ?: throw IllegalStateException("Скрипт не найден")
-        return JSONObject().apply {
-            put("projectId", config.optString("packageId", "com.renpocket.web"))
-            put("title", config.optString("title", "RenPocket Game"))
-            put("entryScript", scriptFile.name)
-            put("script", scriptFile.readText(Charsets.UTF_8))
-            put("assetBase", "")
-            put("startLabel", "start")
-        }.toString(2).toByteArray(Charsets.UTF_8)
+    private fun buildGameDataJson(projectDir: File): ByteArray {
+        val f = File(projectDir, "project.json")
+        if (!f.exists()) throw IllegalStateException("project.json не найден")
+        return f.readBytes()
     }
 
     private fun writeProjectFiles(projectDir: File, zos: ZipOutputStream, prefix: String) {
@@ -55,18 +47,18 @@ object DesktopExporter {
             put("short_name", title.take(12))
             put("start_url", "player.html")
             put("display", "standalone")
-            put("background_color", "#0B0D14")
-            put("theme_color", "#0B0D14")
+            put("background_color", "#141414")
+            put("theme_color", "#141414")
         }.toString(2)
         val redirectHtml = "<!doctype html><meta charset='utf-8'><meta http-equiv='refresh' content='0;url=player.html'><title>$title</title>"
-        val swJs = "self.addEventListener('install',e=>e.waitUntil(caches.open('rp-v1').then(c=>c.addAll(['./','player.html','player.css','player.js','parser.js','game_data.json']))));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));"
+        val swJs = "self.addEventListener('install',e=>e.waitUntil(caches.open('rpv2').then(c=>c.addAll(['./','player.html','player.css','player.js','engine.js','game_data.json']))));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));"
 
         ZipOutputStream(FileOutputStream(outZip)).use { zos ->
             copyEngineAssets(context, zos, "")
             zos.putNextEntry(ZipEntry("index.html")); zos.write(redirectHtml.toByteArray(Charsets.UTF_8)); zos.closeEntry()
             zos.putNextEntry(ZipEntry("manifest.json")); zos.write(manifest.toByteArray(Charsets.UTF_8)); zos.closeEntry()
             zos.putNextEntry(ZipEntry("sw.js")); zos.write(swJs.toByteArray(Charsets.UTF_8)); zos.closeEntry()
-            zos.putNextEntry(ZipEntry("game_data.json")); zos.write(buildGameDataJson(projectDir, config)); zos.closeEntry()
+            zos.putNextEntry(ZipEntry("game_data.json")); zos.write(buildGameDataJson(projectDir)); zos.closeEntry()
             writeProjectFiles(projectDir, zos, "")
         }
     }
@@ -100,7 +92,7 @@ object DesktopExporter {
             }
             zos.putNextEntry(ZipEntry("Play_Windows.bat")); zos.write(bat.toByteArray(Charsets.UTF_8)); zos.closeEntry()
             copyEngineAssets(context, zos, "game/")
-            zos.putNextEntry(ZipEntry("game/game_data.json")); zos.write(buildGameDataJson(projectDir, config)); zos.closeEntry()
+            zos.putNextEntry(ZipEntry("game/game_data.json")); zos.write(buildGameDataJson(projectDir)); zos.closeEntry()
             writeProjectFiles(projectDir, zos, "game/")
         }
     }
@@ -124,7 +116,7 @@ object DesktopExporter {
             zos.putNextEntry(ZipEntry("$appRoot/Info.plist")); zos.write(plist.toByteArray(Charsets.UTF_8)); zos.closeEntry()
             zos.putNextEntry(ZipEntry("$appRoot/MacOS/launcher")); zos.write(launcher.toByteArray(Charsets.UTF_8)); zos.closeEntry()
             copyEngineAssets(context, zos, "$appRoot/Resources/game/")
-            zos.putNextEntry(ZipEntry("$appRoot/Resources/game/game_data.json")); zos.write(buildGameDataJson(projectDir, config)); zos.closeEntry()
+            zos.putNextEntry(ZipEntry("$appRoot/Resources/game/game_data.json")); zos.write(buildGameDataJson(projectDir)); zos.closeEntry()
             writeProjectFiles(projectDir, zos, "$appRoot/Resources/game/")
         }
     }
@@ -153,6 +145,6 @@ object DesktopExporter {
         if (code in 200..299) {
             return "Сборка ($target) запущена в GitHub Actions! Проверь вкладку Actions в $cleanRepo."
         }
-        throw IllegalStateException("GitHub API вернул HTTP $code. Проверь имя репозитория, ветку main, токен (workflow) и наличие .github/workflows/cloud-export.yml.")
+        throw IllegalStateException("GitHub API вернул HTTP $code. Проверь репозиторий, токен и cloud-export.yml.")
     }
 }

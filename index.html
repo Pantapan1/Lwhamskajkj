@@ -1,221 +1,258 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="graphite">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#0B0D14">
-  <title>RenPocket Studio</title>
+  <meta name="theme-color" content="#141414">
+  <title>RenPocket Studio v2</title>
   <link rel="stylesheet" href="studio.css">
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand-group">
-        <div class="brand-dot" aria-hidden="true"></div>
-        <div class="brand-text">
-          <strong id="hdr-project">RenPocket Studio</strong>
-          <span id="hdr-status" class="status-pill">Готово</span>
+  <!-- ========== VIEW A: PROJECTS LIST (RouteVN style) ========== -->
+  <div id="view-projects" class="root-view active">
+    <header class="proj-header">
+      <h1>Проекты</h1>
+      <button id="btn-create-project" class="btn-solid">+ Создать</button>
+    </header>
+
+    <main class="proj-scroll">
+      <div id="projects-list" class="proj-list"></div>
+
+      <section class="backup-card">
+        <div class="backup-title">
+          <svg class="ic-ok" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <strong>Локальные резервные копии</strong>
         </div>
-      </div>
-      <div class="topbar-actions">
-        <button id="btn-undo" class="icon-btn" title="Отменить" aria-label="Отменить">
-          <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        <div id="backup-time" class="muted">Последняя резервная копия: ещё не создавалась</div>
+        <div id="backup-path" class="backup-path">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span id="backup-path-text">Внутренняя память RenPocket</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-change-backup" class="btn-outline flex-1">Сменить папку</button>
+          <button id="btn-backup-now" class="btn-outline">Сохранить</button>
+        </div>
+      </section>
+
+      <footer class="proj-footer">
+        <span>RenPocket Studio 2.0.0</span>
+        <button id="btn-global-settings" class="ic-btn-plain" title="Глобальные настройки" aria-label="Глобальные настройки">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
-        <button id="btn-redo" class="icon-btn" title="Повторить" aria-label="Повторить">
-          <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
-        </button>
-        <button id="btn-run-top" class="run-btn" title="Запустить предпросмотр">
+      </footer>
+    </main>
+  </div>
+
+  <!-- ========== VIEW B: PROJECT WORKSPACE (4 Bottom Tabs) ========== -->
+  <div id="view-workspace" class="root-view">
+    <header id="ws-topbar" class="ws-topbar">
+      <button id="btn-back-projects" class="back-btn">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Назад к проектам</span>
+      </button>
+      <div class="ws-top-actions">
+        <button id="btn-ws-play" class="ic-btn" title="Предпросмотр игры">
           <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          <span>Играть</span>
+        </button>
+        <button id="btn-ws-more" class="ic-btn" title="Меню проекта">
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- Main Scrollable Viewport -->
-    <main class="main-area">
-      <!-- TAB 1: PROJECTS -->
-      <section id="tab-projects" class="tab-pane active">
-        <div id="onboarding-card" class="banner-card">
-          <div class="banner-head">
-            <span class="chip chip-cyan">Старт за 1 минуту</span>
-            <button id="btn-dismiss-onboarding" class="ghost-mini" aria-label="Скрыть">✕</button>
-          </div>
-          <h2>Мобильная студия визуальных новелл</h2>
-          <p>1. Пиши сцены во вкладке <strong>Код</strong> &nbsp;·&nbsp; 2. Жми <strong>Играть</strong> для живого превью &nbsp;·&nbsp; 3. Собирай <strong>APK / Web / Windows</strong> офлайн или <strong>iOS / macOS</strong> через GitHub Actions.</p>
+    <main id="ws-main" class="ws-main">
+      <!-- Project Passport Banner (shown on dashboard tabs) -->
+      <div id="proj-passport" class="passport">
+        <h2 id="pp-title">Проект</h2>
+        <div class="pp-cover-wrap">
+          <img id="pp-cover" src="demo_bg_rooftop.png" alt="cover">
         </div>
-
-        <div class="section-row">
-          <h3>Мои проекты</h3>
-          <div class="row-actions">
-            <button id="btn-import-proj-zip" class="btn btn-ghost btn-sm">Импорт ZIP</button>
-            <button id="btn-new-project" class="btn btn-primary btn-sm">+ Новый</button>
-          </div>
+        <div class="pp-meta-row">
+          <div><span class="lbl">Язык проекта</span><strong id="pp-lang">Русский</strong></div>
+          <div><span class="lbl">Разрешение</span><strong id="pp-res">1920 × 1080</strong></div>
         </div>
-        <div id="projects-list" class="card-list"></div>
+      </div>
 
-        <div class="info-card">
-          <div class="info-title">Быстрая проверка синтаксиса</div>
-          <code class="mini-code">label start:
-    scene demo_bg_room with fade
-    show demo_char_rin_happy as rin at center
-    rin "Привет, [player_name]!"</code>
+      <!-- TAB 1: RESOURCES -->
+      <section id="tab-resources" class="ws-tab active">
+        <div class="section-head">
+          <h3>Ресурсы</h3>
+          <button id="btn-open-res-tree" class="btn-outline btn-sm">Все разделы ≡</button>
+        </div>
+        <div id="res-counters" class="res-grid"></div>
+        <div class="res-quick-row">
+          <button id="btn-quick-chars" class="quick-link">Персонаж</button>
+          <button id="btn-quick-sprites" class="quick-link">Спрайты</button>
+          <button id="btn-quick-layouts" class="quick-link">Макеты</button>
+          <button id="btn-quick-vars" class="quick-link">Переменные</button>
         </div>
       </section>
 
-      <!-- TAB 2: CODE EDITOR -->
-      <section id="tab-code" class="tab-pane editor-pane">
-        <div class="editor-bar">
-          <select id="file-select" class="select-compact" aria-label="Файл скрипта"></select>
-          <button id="btn-new-script" class="icon-btn-sm" title="Новый файл">
-            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-          <button id="btn-play-label" class="chip-btn chip-violet" title="Запустить текущую сцену">
-            <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span id="lbl-current-scene">start</span>
-          </button>
-          <button id="btn-diagnostics" class="diag-pill ok" title="Ошибки и предупреждения">0</button>
-        </div>
-
-        <div class="code-workspace">
-          <div id="line-gutter" class="line-gutter" aria-hidden="true">1</div>
-          <div class="code-layer-wrap">
-            <pre id="code-highlight" class="code-highlight" aria-hidden="true"></pre>
-            <textarea id="code-input" class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="# Пиши сценарий мини-Ren'Py здесь..."></textarea>
+      <!-- RESOURCE SUB-VIEW (Images, Audio, Video, Characters, Transforms, Animations, AudioEffects, Particles, SpriteSheets, Colors, Fonts, TextStyles, Layouts, Variables, Controls) -->
+      <section id="tab-res-sub" class="ws-tab full-tab">
+        <header class="sub-header">
+          <div class="sub-title-wrap">
+            <button id="btn-res-sub-back" class="ic-btn-plain"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+            <h3 id="res-sub-title">Изображения</h3>
           </div>
-        </div>
-
-        <!-- Sticky Keyboard Snippet Toolbar -->
-        <div class="snippet-bar" role="toolbar" aria-label="Быстрые теги кода">
-          <button data-snip="tab">Tab</button>
-          <button data-snip="colon">:</button>
-          <button data-snip="quotes">""</button>
-          <button data-snip="label">label</button>
-          <button data-snip="scene">scene</button>
-          <button data-snip="show">show</button>
-          <button data-snip="hide">hide</button>
-          <button data-snip="menu">menu</button>
-          <button data-snip="jump">jump</button>
-          <button data-snip="if">if</button>
-          <button data-snip="var">$</button>
-          <button data-snip="play">play</button>
-          <button data-snip="color">{color}</button>
-        </div>
-      </section>
-
-      <!-- TAB 3: ASSETS -->
-      <section id="tab-assets" class="tab-pane">
-        <div class="section-row">
-          <h3>Фоны, спрайты и звук</h3>
-          <button id="btn-add-asset" class="btn btn-primary btn-sm">+ Добавить</button>
-        </div>
-        <p class="muted-note">Нажми на файл, чтобы вставить его команду (<code>scene</code> / <code>show</code> / <code>play</code>) прямо в код. В приложении работает без CORS-блокировок.</p>
-        <div id="assets-grid" class="assets-grid"></div>
-      </section>
-
-      <!-- TAB 4: LIVE PREVIEW -->
-      <section id="tab-play" class="tab-pane preview-pane">
-        <div class="preview-toolbar">
-          <div class="seg-group">
-            <button data-aspect="full" class="seg-btn active">Весь экран</button>
-            <button data-aspect="wide" class="seg-btn">16:9</button>
-            <button data-aspect="port" class="seg-btn">9:16</button>
-          </div>
-          <div class="row-actions">
-            <select id="preview-label-select" class="select-compact" aria-label="Старт со сцены"></select>
-            <button id="btn-reload-preview" class="icon-btn-sm" title="Перезагрузить">
-              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+          <div class="sub-actions">
+            <button id="btn-res-sub-menu" class="ic-btn" title="Разделы ресурсов">
+              <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
             </button>
           </div>
+        </header>
+        <div id="res-sub-body" class="sub-body"></div>
+      </section>
+
+      <!-- LAYOUT VISUAL EDITOR -->
+      <section id="tab-layout-editor" class="ws-tab full-tab">
+        <header class="sub-header">
+          <div class="sub-title-wrap">
+            <button id="btn-lay-back" class="ic-btn-plain"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+            <h3 id="lay-ed-title">Title</h3>
+          </div>
+          <div class="seg-mini">
+            <button data-lmode="edit" class="active">Редактирование</button>
+            <button data-lmode="preview">Предпросмотр</button>
+          </div>
+        </header>
+        <div class="lay-canvas-wrap">
+          <div id="lay-canvas" class="lay-canvas"></div>
         </div>
-        <div id="preview-wrap" class="preview-wrap aspect-full">
-          <iframe id="preview-frame" title="Предпросмотр новеллы" src="player.html" allow="autoplay"></iframe>
+        <div class="lay-lower">
+          <div class="lay-bar">
+            <strong>Элементы</strong>
+            <div class="row-gap">
+              <button id="lay-up" class="ic-btn-sm">↑</button>
+              <button id="lay-down" class="ic-btn-sm">↓</button>
+              <button id="lay-add" class="ic-btn-sm">+</button>
+            </div>
+          </div>
+          <div id="lay-tree" class="lay-tree"></div>
+          <div id="lay-inspector" class="lay-inspector hidden"></div>
         </div>
       </section>
 
-      <!-- TAB 5: EXPORT & RUNTIMES -->
-      <section id="tab-export" class="tab-pane">
-        <div class="export-card">
-          <h3>Настройки сборки</h3>
-          <div class="form-grid">
-            <label>Название игры
-              <input id="exp-title" type="text" placeholder="Моя визуальная новелла">
-            </label>
-            <label>Package ID (Android)
-              <input id="exp-pkg" type="text" placeholder="com.studio.mynovel">
-            </label>
-            <div class="two-col">
-              <label>Версия
-                <input id="exp-ver" type="text" value="1.0.0">
-              </label>
-              <label>Ориентация
-                <select id="exp-orient">
-                  <option value="landscape">Горизонт (16:9)</option>
-                  <option value="portrait">Вертикаль (9:16)</option>
-                </select>
-              </label>
+      <!-- TAB 2: SCENE MAP HOME -->
+      <section id="tab-map-home" class="ws-tab">
+        <div class="sheet-card">
+          <span class="lbl">Карта сцен</span>
+          <button id="btn-open-map-canvas" class="list-row-btn">
+            <svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+            <span>Карта сцен</span>
+          </button>
+          <button id="btn-audit-graph" class="list-row-btn">
+            <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <span>Проверить сюжет (аудит графа)</span>
+          </button>
+          <div class="lbl" style="margin-top:14px">Недавние</div>
+          <div id="recent-scenes" class="recent-list"></div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE SCENE GRAPH CANVAS (dotted grid + minimap) -->
+      <section id="tab-map-canvas" class="ws-tab full-tab">
+        <div class="map-viewport" id="map-viewport">
+          <div class="map-canvas" id="map-canvas">
+            <svg id="map-edges" class="map-edges"></svg>
+            <div id="map-nodes" class="map-nodes"></div>
+          </div>
+          <!-- Minimap top-left -->
+          <div id="map-minimap" class="map-minimap">
+            <div id="map-mini-nodes"></div>
+            <div id="map-mini-view" class="map-mini-view"></div>
+          </div>
+          <!-- Top-right menu & controls -->
+          <div class="map-controls">
+            <button id="btn-map-menu" class="ic-btn" title="Меню карты"><svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+            <button id="btn-map-add" class="ic-btn" title="Новая сцена">+</button>
+            <button id="btn-map-fit" class="ic-btn" title="Вписать">⊞</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SPLIT-SCREEN SCENE EDITOR (RouteVN style!) -->
+      <section id="tab-scene-editor" class="ws-tab full-tab">
+        <div id="se-preview-box" class="se-preview-box">
+          <iframe id="se-iframe" src="player.html" title="Живое превью"></iframe>
+          <button id="btn-toggle-se-prev" class="se-prev-toggle" title="Свернуть/развернуть превью">▾</button>
+          <button id="btn-se-debug" class="se-debug-toggle" title="Отладчик переменных">DBG</button>
+        </div>
+
+        <div id="se-lower" class="se-lower">
+          <!-- Mode A: Numbered lines list -->
+          <div id="se-lines-view" class="se-pane active">
+            <div class="se-section-head">
+              <strong id="se-section-title">Раздел 1</strong>
+              <div class="row-gap">
+                <button id="btn-se-batch" class="btn-ghost-xs" title="Массовая вставка">Вставить текстом</button>
+                <button id="btn-se-sec-more" class="ic-btn-plain"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+              </div>
             </div>
-            <div class="row-actions" style="margin-top:4px">
-              <button id="btn-pick-icon" class="btn btn-ghost btn-sm">Выбрать иконку</button>
-              <button id="btn-pick-keystore" class="btn btn-ghost btn-sm">Ключ подписи (.p12)</button>
-              <span id="exp-icon-label" class="muted-tiny">иконка по умолч.</span>
+            <div id="se-lines-list" class="se-lines-list"></div>
+          </div>
+
+          <!-- Mode B: Action Picker / Inspector (under pinned live frame!) -->
+          <div id="se-action-view" class="se-pane">
+            <div class="se-crumbs">
+              <button id="btn-act-back" class="crumb-link">Действия</button>
+              <span id="act-crumb-sep" class="muted hidden">›</span>
+              <span id="act-crumb-title" class="muted"></span>
+              <button id="btn-act-close" class="ic-btn-plain ml-auto">✕</button>
             </div>
+            <div id="se-action-body" class="se-action-body"></div>
           </div>
         </div>
 
-        <h3 class="group-heading">Офлайн-экспорт на телефоне</h3>
-        <div class="card-list">
-          <div class="export-item">
-            <div class="export-meta">
-              <strong>Android (.apk) <span class="chip chip-ok">Офлайн</span></strong>
-              <span id="rt-status-android">Вшивает ассеты, правит manifest и подписывает v1/v2/v3</span>
-            </div>
-            <button id="btn-export-apk" class="btn btn-primary btn-sm">Собрать APK</button>
-          </div>
-          <div class="export-item">
-            <div class="export-meta">
-              <strong>Web / PWA (.zip) <span class="chip chip-cyan">Мгновенно · iPhone</span></strong>
-              <span>Открывается в любом браузере и ставится на экран iPhone через Safari</span>
-            </div>
-            <button id="btn-export-web" class="btn btn-ghost btn-sm">Экспорт Web</button>
-          </div>
-          <div class="export-item">
-            <div class="export-meta">
-              <strong>Windows (.zip) <span class="chip chip-violet">Лаунчер</span></strong>
-              <span id="rt-status-windows">Упаковывает игру + RenPocketPlayer.exe (или Play_Windows.bat)</span>
-            </div>
-            <button id="btn-export-win" class="btn btn-ghost btn-sm">Экспорт Win</button>
-          </div>
-          <div class="export-item">
-            <div class="export-meta">
-              <strong>macOS (.app в .zip) <span class="chip chip-warn">Без подписи</span></strong>
-              <span>Собирает бандл .app. Для подписанного .dmg используй облако ниже</span>
-            </div>
-            <button id="btn-export-mac" class="btn btn-ghost btn-sm">Экспорт Mac</button>
-          </div>
+        <!-- Secondary keyboard cursor helper bar -->
+        <div id="se-cursor-bar" class="se-cursor-bar hidden">
+          <button data-cur="home">|&lt;</button>
+          <button data-cur="up">^</button>
+          <button data-cur="left">&lt;</button>
+          <button data-cur="var">T</button>
+          <button data-cur="right">&gt;</button>
+          <button data-cur="down">v</button>
+          <button data-cur="end">&gt;|</button>
+          <button data-cur="copy">⧉</button>
+          <button data-cur="paste">⎘</button>
         </div>
 
-        <h3 class="group-heading">Облачная сборка (GitHub Actions)</h3>
-        <div class="export-card">
-          <p class="muted-note">Для <strong>iPhone (.ipa)</strong>, подписанного <strong>macOS (.dmg)</strong> и нативного <strong>Windows (.exe)</strong> требуется облачный раннер (Xcode/Windows SDK физически не работают на Android). Укажи свой репозиторий и токен GitHub:</p>
-          <div class="form-grid">
-            <label>Репозиторий (user/repo)
-              <input id="gh-repo" type="text" placeholder="username/my-renpocket">
-            </label>
-            <label>GitHub Token (scope: workflow)
-              <input id="gh-token" type="password" placeholder="ghp_xxxxxxxx...">
-            </label>
-            <div class="row-actions" style="flex-wrap:wrap">
-              <button data-cloud="ios" class="btn btn-ghost btn-sm cloud-btn">iOS (.ipa)</button>
-              <button data-cloud="macos" class="btn btn-ghost btn-sm cloud-btn">macOS (.dmg)</button>
-              <button data-cloud="windows" class="btn btn-ghost btn-sm cloud-btn">Windows (.exe)</button>
-            </div>
-          </div>
+        <!-- Sticky RouteVN edit toolbar -->
+        <div class="se-toolbar">
+          <button id="tb-prev" title="Предыдущее действие">&lt;</button>
+          <button id="tb-up" title="Строка вверх">^</button>
+          <button id="tb-down" title="Строка вниз">v</button>
+          <button id="tb-next" title="Следующее действие">&gt;</button>
+          <button id="tb-add" title="Добавить действие">+</button>
+          <button id="tb-undo" title="Отменить">↺</button>
+          <button id="tb-redo" title="Повторить">↻</button>
+          <button id="tb-more" title="Ещё">⋯</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: PUBLICATION -->
+      <section id="tab-publish" class="ws-tab">
+        <div class="sheet-card">
+          <span class="lbl">Публикация</span>
+          <button id="btn-open-versions" class="list-row-btn">
+            <svg viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+            <span>Версии и экспорт</span>
+          </button>
+          <button id="btn-open-platforms" class="list-row-btn">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Настройки платформ</span>
+          </button>
+          <button id="btn-open-l10n" class="list-row-btn">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            <span>Локализация (RU / EN CSV)</span>
+          </button>
+          <button id="btn-open-runtimes" class="list-row-btn">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Модули экспорта (рантаймы)</span>
+          </button>
         </div>
 
-        <h3 class="group-heading">Модули экспорта (рантаймы вместо тяжёлых SDK)</h3>
-        <p class="muted-note">Приложение скачивает лёгкий готовый шаблон плеера один раз (десятки МБ вместо гигабайтных компиляторов) и потом собирает игры офлайн за секунды.</p>
-        <div id="runtimes-list" class="card-list"></div>
+        <div id="pub-panel" class="pub-panel"></div>
 
         <div id="export-progress-box" class="progress-box hidden">
           <div class="progress-head">
@@ -223,59 +260,97 @@
             <span id="exp-prog-pct">0%</span>
           </div>
           <div class="progress-track"><div id="exp-prog-bar" class="progress-fill"></div></div>
-          <div id="exp-prog-msg" class="muted-tiny">Подготовка…</div>
+          <div id="exp-prog-msg" class="muted-xs">Подготовка…</div>
         </div>
+      </section>
 
-        <div class="section-row" style="margin-top:16px">
-          <button id="btn-export-proj-zip" class="btn btn-ghost btn-sm" style="width:100%">Сохранить исходный проект (.zip)</button>
+      <!-- TAB 4: SETTINGS -->
+      <section id="tab-settings" class="ws-tab">
+        <div class="sheet-card">
+          <h3>Настройки проекта</h3>
+          <div class="form-stack">
+            <label>Название новеллы<input id="set-title" type="text"></label>
+            <div class="two-col">
+              <label>Язык
+                <select id="set-lang">
+                  <option value="ru">Русский</option>
+                  <option value="en">English</option>
+                  <option value="ja">日本語</option>
+                </select>
+              </label>
+              <label>Разрешение
+                <select id="set-res">
+                  <option value="1920x1080">1920 × 1080</option>
+                  <option value="1280x720">1280 × 720</option>
+                  <option value="1080x1920">1080 × 1920 (9:16)</option>
+                </select>
+              </label>
+            </div>
+            <label class="toggle-line"><span>Авто-приглушать молчащих персонажей</span><input id="set-autodim" type="checkbox"></label>
+            <label class="toggle-line"><span>Мягкий акцент говорящего</span><input id="set-autobounce" type="checkbox"></label>
+            <label class="toggle-line"><span>Галерея CG и концовок</span><input id="set-gallery" type="checkbox"></label>
+            <div class="lbl">Оформление студии</div>
+            <div class="seg-group" id="set-theme-seg">
+              <button data-theme-pick="graphite">Графит</button>
+              <button data-theme-pick="slate">Серо-синий</button>
+              <button data-theme-pick="oled">OLED</button>
+            </div>
+            <div class="lbl">HUD статов в углу экрана игры</div>
+            <div id="set-hud-vars" class="chip-wrap"></div>
+            <button id="btn-save-settings" class="btn-solid" style="margin-top:8px">Применить настройки</button>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Thumb Navigation -->
-    <nav class="bottom-nav" role="tablist" aria-label="Разделы">
-      <button class="nav-btn active" data-tab="projects" role="tab" aria-selected="true">
-        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-        <span>Проекты</span>
-      </button>
-      <button class="nav-btn" data-tab="code" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        <span>Код</span>
-      </button>
-      <button class="nav-btn" data-tab="assets" role="tab" aria-selected="false">
+    <!-- Bottom 4-tab Navigation (RouteVN Creator exact layout!) -->
+    <nav class="bottom-nav" role="tablist">
+      <button class="nav-btn active" data-tab="resources">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-        <span>Ассеты</span>
+        <span>Ресурсы</span>
       </button>
-      <button class="nav-btn" data-tab="play" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-        <span>Игра</span>
+      <button class="nav-btn" data-tab="map-home">
+        <svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+        <span>Карта сцен</span>
       </button>
-      <button class="nav-btn" data-tab="export" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Экспорт</span>
+      <button class="nav-btn" data-tab="publish">
+        <svg viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+        <span>Публикация</span>
+      </button>
+      <button class="nav-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Настройки</span>
       </button>
     </nav>
   </div>
 
-  <!-- Generic Modal -->
-  <div id="studio-modal" class="modal hidden">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="modal-title">Диалог</h3>
-        <button id="modal-close" class="icon-btn-sm" aria-label="Закрыть">✕</button>
+  <!-- ========== FULLSCREEN LIVE PLAYER OVERLAY ========== -->
+  <div id="player-overlay" class="player-overlay hidden">
+    <header class="po-bar">
+      <button id="po-close" class="btn-outline btn-sm">← Редактор</button>
+      <button id="po-debug-btn" class="btn-outline btn-sm">Отладчик</button>
+    </header>
+    <iframe id="po-iframe" src="player.html" title="Игра"></iframe>
+    <div id="po-debug-panel" class="po-debug hidden"></div>
+  </div>
+
+  <!-- ========== BOTTOM SHEET / MODAL ========== -->
+  <div id="sheet-backdrop" class="sheet-backdrop hidden">
+    <div id="sheet-card" class="sheet-card-modal">
+      <div class="sheet-head">
+        <strong id="sheet-title">Окно</strong>
+        <button id="sheet-close" class="ic-btn-plain">✕</button>
       </div>
-      <div id="modal-body" class="modal-body"></div>
-      <div id="modal-foot" class="modal-foot"></div>
+      <div id="sheet-body" class="sheet-body"></div>
+      <div id="sheet-foot" class="sheet-foot"></div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="toast hidden" role="status"></div>
-
-  <!-- Hidden file input for web fallback -->
+  <div id="toast" class="toast hidden"></div>
   <input id="web-file-picker" type="file" multiple class="hidden">
 
-  <script src="parser.js"></script>
+  <script src="engine.js"></script>
   <script src="studio.js"></script>
+  <script src="editor.js"></script>
 </body>
 </html>

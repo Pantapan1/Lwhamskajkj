@@ -19,13 +19,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Local on-device APK builder & v1/v2/v3 signer:
- * 1. Opens base runtime template APK (bundled or downloaded)
- * 2. Strips previous META-INF signatures
- * 3. Patches binary AndroidManifest.xml (title & packageId) via AxmlPatcher
- * 4. Injects game script, project manifest & all local media into assets/game/
- * 5. Keeps resources.arsc uncompressed and 4-byte aligned (and .so 4096-byte aligned)
- * 6. Signs output APK using Google's apksig (v1 + v2 + v3) and PKCS#12 keystore
+ * Local on-device APK builder and v1/v2/v3 signer for RenPocket Studio v2 JSON projects.
  */
 object ApkPacker {
 
@@ -47,7 +41,6 @@ object ApkPacker {
     ) {
         val title = config.optString("title", "RenPocket Game").ifBlank { "RenPocket Game" }
         val packageId = config.optString("packageId", "com.renpocket.game").ifBlank { "com.renpocket.game" }
-        val entryScript = config.optString("entryScript", "demo_script.rpy")
         val iconPath = config.optString("iconPath", "")
         val keystorePath = config.optString("keystorePath", "")
 
@@ -55,18 +48,11 @@ object ApkPacker {
         val unsignedAligned = File(context.cacheDir, "tmp_unsigned_aligned.apk")
         if (unsignedAligned.exists()) unsignedAligned.delete()
 
-        val scriptFile = File(projectDir, entryScript).takeIf { it.exists() }
-            ?: projectDir.listFiles()?.firstOrNull { it.extension == "rpy" }
-            ?: throw IllegalStateException("В проекте не найден файл сценария (.rpy)")
-
-        val gameDataJson = JSONObject().apply {
-            put("projectId", packageId)
-            put("title", title)
-            put("entryScript", scriptFile.name)
-            put("script", scriptFile.readText(Charsets.UTF_8))
-            put("assetBase", "")
-            put("startLabel", "start")
-        }.toString()
+        val projectJsonFile = File(projectDir, "project.json")
+        if (!projectJsonFile.exists()) {
+            throw IllegalStateException("В проекте не найден файл project.json")
+        }
+        val gameDataBytes = projectJsonFile.readBytes()
 
         val customIconBytes: ByteArray? = if (iconPath.isNotBlank() && File(iconPath).exists()) {
             File(iconPath).readBytes()
@@ -79,7 +65,7 @@ object ApkPacker {
             "com.renpocket.game.template" to packageId
         )
 
-        onProgress(35, "Упаковка шаблона и правка AndroidManifest.xml…")
+        onProgress(36, "Правка AndroidManifest.xml и упаковка шаблона…")
         val rawFos = CountingOutputStream(FileOutputStream(unsignedAligned))
         ZipOutputStream(rawFos).use { zos ->
             val written = HashSet<String>()
@@ -104,13 +90,15 @@ object ApkPacker {
                 }
             }
 
-            onProgress(60, "Внедрение скрипта и медиа в assets/game/…")
-            writeZipEntry(zos, rawFos, "assets/game/game_data.json", gameDataJson.toByteArray(Charsets.UTF_8), stored = false, alignBytes = 0)
+            onProgress(62, "Внедрение project JSON, UI и медиа в assets/game/…")
+            if (written.add("assets/game/game_data.json")) {
+                writeZipEntry(zos, rawFos, "assets/game/game_data.json", gameDataBytes, stored = false, alignBytes = 0)
+            }
             projectDir.listFiles()?.forEach { f ->
                 if (f.isFile && f.name != "project.json") {
                     val path = "assets/game/${f.name}"
                     if (written.add(path)) {
-                        val isMedia = f.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "mp3", "ogg", "wav")
+                        val isMedia = f.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "mp3", "ogg", "wav", "mp4", "webm", "ttf", "otf", "woff2")
                         writeZipEntry(zos, rawFos, path, f.readBytes(), stored = isMedia, alignBytes = if (isMedia) 4 else 0)
                     }
                 }
@@ -118,7 +106,7 @@ object ApkPacker {
             zos.flush()
         }
 
-        onProgress(82, "Подпись APK (схемы v1, v2, v3)…")
+        onProgress(84, "Подпись APK (v1, v2, v3)…")
         val (privateKey, certs) = loadSigningCredentials(context, keystorePath)
         val signerConfig = ApkSigner.SignerConfig.Builder("renpocket", privateKey, certs).build()
         if (outputApk.exists()) outputApk.delete()
@@ -191,7 +179,8 @@ object ApkPacker {
         }
         val alias = ks.aliases().nextElement()
         val key = ks.getKey(alias, pass) as PrivateKey
-        val chain = ks.getCertificateChain(alias).filterIsInstance<X509Certificate>()
+        val chain = ks.getCertificateChain(alias)?.filterIsInstance<X509Certificate>() ?: emptyList()
+        if (chain.isEmpty()) throw IllegalStateException("Сертификат в keystore не найден")
         return key to chain
     }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#0B0D14">
+  <meta name="theme-color" content="#141414">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>RenPocket Player</title>
@@ -13,55 +13,94 @@
   <div id="rp-stage" class="rp-stage" tabindex="0">
     <div id="rp-bg-back" class="rp-bg"></div>
     <div id="rp-bg-front" class="rp-bg"></div>
-    <div id="rp-flash" class="rp-flash"></div>
+    <video id="rp-video" class="rp-video hidden" playsinline></video>
+    <div id="rp-tint" class="rp-tint"></div>
     <div id="rp-sprites" class="rp-sprites"></div>
-    <div id="rp-centered" class="rp-centered hidden"></div>
+    <div id="rp-visuals" class="rp-visuals"></div>
+    <canvas id="rp-particles" class="rp-particles"></canvas>
+    <div id="rp-hotspots" class="rp-hotspots"></div>
+    <div id="rp-flash" class="rp-flash"></div>
 
-    <!-- Title screen overlay -->
-    <div id="rp-title" class="rp-title">
-      <div class="rp-title-card">
-        <div class="rp-title-badge">RENPOCKET ENGINE</div>
+    <!-- Optional HUD stats pills -->
+    <div id="rp-hud" class="rp-hud hidden"></div>
+
+    <!-- Splash Screen -->
+    <div id="rp-splash" class="rp-splash hidden">
+      <img src="app_icon.png" alt="Logo" class="rp-splash-logo">
+      <div class="rp-splash-sub">RENPOCKET ENGINE</div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="rp-title" class="rp-title hidden">
+      <div class="rp-title-content">
         <h1 id="rp-title-text">Визуальная новелла</h1>
-        <p id="rp-title-meta">Нажмите «Начать», чтобы запустить историю</p>
-        <div class="rp-title-actions">
-          <button id="rp-btn-start" class="rp-btn rp-btn-primary">Начать игру</button>
-          <button id="rp-btn-continue" class="rp-btn rp-btn-ghost hidden">Продолжить</button>
+        <div class="rp-title-menu">
+          <button id="rp-btn-start" class="rp-menu-btn">НАЧАТЬ</button>
+          <button id="rp-btn-continue" class="rp-menu-btn hidden">ПРОДОЛЖИТЬ</button>
+          <button id="rp-btn-load" class="rp-menu-btn">ЗАГРУЗИТЬ</button>
+          <button id="rp-btn-gallery" class="rp-menu-btn">ГАЛЕРЕЯ</button>
+          <button id="rp-btn-options" class="rp-menu-btn">НАСТРОЙКИ</button>
         </div>
       </div>
     </div>
 
-    <!-- Dialogue box -->
+    <!-- In-game UI (ADV / NVL / Choices / Input / Quickbar) -->
     <div id="rp-ui" class="rp-ui hidden">
+      <div id="rp-timer-wrap" class="rp-timer-wrap hidden"><div id="rp-timer-bar" class="rp-timer-bar"></div></div>
       <div id="rp-choices" class="rp-choices hidden"></div>
+      <div id="rp-nvl-box" class="rp-nvl-box hidden"></div>
       <div id="rp-dialog" class="rp-dialog">
-        <div id="rp-speaker" class="rp-speaker hidden"></div>
-        <div id="rp-text" class="rp-text"></div>
-        <div id="rp-next-dot" class="rp-next-dot" aria-hidden="true">▾</div>
+        <img id="rp-avatar" class="rp-avatar hidden" alt="avatar">
+        <div class="rp-dlg-inner">
+          <div id="rp-speaker" class="rp-speaker hidden"></div>
+          <div id="rp-text" class="rp-text"></div>
+        </div>
+        <div id="rp-next-dot" class="rp-next-dot">▾</div>
       </div>
-      <div class="rp-quickbar">
-        <button data-act="back" title="Откат">Назад</button>
-        <button data-act="auto" id="qb-auto" title="Авто">Авто</button>
-        <button data-act="skip" id="qb-skip" title="Пропуск">Проп.</button>
-        <button data-act="log" title="История">Лог</button>
-        <button data-act="save" title="Сохранить">Сейв</button>
-        <button data-act="load" title="Загрузить">Загр.</button>
-        <button data-act="menu" title="Настройки">Меню</button>
+      <div id="rp-quickbar" class="rp-quickbar">
+        <button data-act="back">Back</button>
+        <button data-act="skip" id="qb-skip">Skip</button>
+        <button data-act="auto" id="qb-auto">Auto</button>
+        <button data-act="save">Save</button>
+        <button data-act="menu">Option</button>
       </div>
     </div>
 
-    <!-- Modals (Backlog, Save/Load, Settings, Errors) -->
-    <div id="rp-modal" class="rp-modal hidden">
+    <!-- Text Input overlay -->
+    <div id="rp-input-overlay" class="rp-modal hidden">
       <div class="rp-modal-card">
+        <h3 id="rp-input-prompt">Введите имя</h3>
+        <input id="rp-input-field" type="text" placeholder="Путник">
+        <button id="rp-input-ok" class="rp-btn-solid">Подтвердить</button>
+      </div>
+    </div>
+
+    <!-- Ending overlay -->
+    <div id="rp-ending" class="rp-modal hidden">
+      <div class="rp-modal-card rp-ending-card">
+        <div id="rp-end-badge" class="rp-end-badge">КОНЦОВКА</div>
+        <h2 id="rp-end-title">Финал</h2>
+        <p id="rp-end-desc"></p>
+        <div class="rp-row">
+          <button id="rp-end-gallery" class="rp-btn-ghost">Галерея</button>
+          <button id="rp-end-title-btn" class="rp-btn-solid">На титульный</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal (Save/Load, Gallery, Options, Log) -->
+    <div id="rp-modal" class="rp-modal hidden">
+      <div class="rp-modal-card rp-modal-wide">
         <div class="rp-modal-head">
-          <h2 id="rp-modal-title">Окно</h2>
-          <button id="rp-modal-close" class="rp-icon-btn" aria-label="Закрыть">✕</button>
+          <h3 id="rp-modal-title">Меню</h3>
+          <button id="rp-modal-close" class="rp-close-btn">✕</button>
         </div>
         <div id="rp-modal-body" class="rp-modal-body"></div>
       </div>
     </div>
   </div>
 
-  <script src="parser.js"></script>
+  <script src="engine.js"></script>
   <script src="player.js"></script>
 </body>
 </html>
