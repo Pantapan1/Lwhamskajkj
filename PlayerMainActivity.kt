@@ -1,6 +1,7 @@
 package com.renpocket.player
 
 import android.annotation.SuppressLint
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -8,9 +9,11 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONObject
 
 /**
  * Lightweight standalone player activity compiled into runtime-android-template.apk.
+ * Reads meta.orientation from game_data.json so portrait and landscape exports both rotate properly.
  * Intercepts requests to game.renpocket.local directly from APK assets/game/ to bypass CORS blocks.
  */
 class PlayerMainActivity : AppCompatActivity() {
@@ -19,6 +22,7 @@ class PlayerMainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyProjectOrientation()
         webView = WebView(this)
         setContentView(webView)
         webView.settings.apply {
@@ -41,6 +45,24 @@ class PlayerMainActivity : AppCompatActivity() {
             }
         }
         webView.loadUrl("https://game.renpocket.local/player.html")
+    }
+
+    private fun applyProjectOrientation() {
+        val orientation = runCatching {
+            val raw = assets.open("game/game_data.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val meta = JSONObject(raw).optJSONObject("meta")
+            if (meta != null) {
+                val explicitly = meta.optString("orientation", "")
+                if (explicitly.isNotBlank()) explicitly
+                else if (meta.optInt("height", 1080) > meta.optInt("width", 1920)) "portrait" else "landscape"
+            } else "auto"
+        }.getOrDefault("auto")
+
+        requestedOrientation = when (orientation.lowercase()) {
+            "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        }
     }
 
     private fun guessMime(path: String): String = when (path.substringAfterLast('.').lowercase()) {

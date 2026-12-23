@@ -2,6 +2,8 @@ package com.renpocket.studio
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import androidx.activity.OnBackPressedCallback
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -119,6 +121,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
         webView.loadUrl("https://appassets.renpocket.local/index.html")
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("window.RP_HANDLE_BACK ? window.RP_HANDLE_BACK() : false") { res ->
+                    if (res != "true") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        })
     }
 
     private fun shareFile(file: File, mime: String) {
@@ -190,6 +204,21 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun getBackupStatus(): String = projects.getBackupStatusJson()
         @JavascriptInterface fun getRuntimesStatus(): String = runtimes.statusJson()
         @JavascriptInterface fun deleteRuntime(id: String) = runtimes.deleteRuntime(id)
+
+        @JavascriptInterface fun setOrientation(mode: String) {
+            runOnUiThread {
+                requestedOrientation = when (mode.lowercase()) {
+                    "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    "sensor", "auto" -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                    else -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                }
+            }
+        }
+
+        @JavascriptInterface fun getOrientation(): String {
+            return if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
+        }
 
         @JavascriptInterface fun pickMedia(id: String, category: String) {
             pendingMediaProjectId = id

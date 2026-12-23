@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#141414">
-  <title>RenPocket Studio v2</title>
+  <title>RenPocket Studio v2.2</title>
   <link rel="stylesheet" href="studio.css">
 </head>
 <body>
-  <!-- ========== VIEW A: PROJECTS LIST (RouteVN style) ========== -->
+  <!-- ========== VIEW A: PROJECTS LIST ========== -->
   <div id="view-projects" class="root-view active">
     <header class="proj-header">
       <h1>Проекты</h1>
@@ -35,7 +35,7 @@
       </section>
 
       <footer class="proj-footer">
-        <span>RenPocket Studio 2.0.0</span>
+        <span>RenPocket Studio 2.2.0</span>
         <button id="btn-global-settings" class="ic-btn-plain" title="Глобальные настройки" aria-label="Глобальные настройки">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -43,7 +43,7 @@
     </main>
   </div>
 
-  <!-- ========== VIEW B: PROJECT WORKSPACE (4 Bottom Tabs) ========== -->
+  <!-- ========== VIEW B: PROJECT WORKSPACE ========== -->
   <div id="view-workspace" class="root-view">
     <header id="ws-topbar" class="ws-topbar">
       <button id="btn-back-projects" class="back-btn">
@@ -51,7 +51,7 @@
         <span>Назад к проектам</span>
       </button>
       <div class="ws-top-actions">
-        <button id="btn-ws-play" class="ic-btn" title="Предпросмотр игры">
+        <button id="btn-ws-play" class="ic-btn" title="Тестовый запуск игры">
           <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </button>
         <button id="btn-ws-more" class="ic-btn" title="Меню проекта">
@@ -61,7 +61,7 @@
     </header>
 
     <main id="ws-main" class="ws-main">
-      <!-- Project Passport Banner (shown on dashboard tabs) -->
+      <!-- Project Passport -->
       <div id="proj-passport" class="passport">
         <h2 id="pp-title">Проект</h2>
         <div class="pp-cover-wrap">
@@ -70,25 +70,20 @@
         <div class="pp-meta-row">
           <div><span class="lbl">Язык проекта</span><strong id="pp-lang">Русский</strong></div>
           <div><span class="lbl">Разрешение</span><strong id="pp-res">1920 × 1080</strong></div>
+          <div><span class="lbl">Ориентация</span><strong id="pp-ori">16:9</strong></div>
         </div>
       </div>
 
-      <!-- TAB 1: RESOURCES -->
+      <!-- TAB 1: RESOURCES (ALL 15 sections visible immediately!) -->
       <section id="tab-resources" class="ws-tab active">
         <div class="section-head">
-          <h3>Ресурсы</h3>
-          <button id="btn-open-res-tree" class="btn-outline btn-sm">Все разделы ≡</button>
+          <h3>Все ресурсы проекта</h3>
+          <button id="btn-open-res-tree" class="btn-outline btn-sm">Дерево ≡</button>
         </div>
-        <div id="res-counters" class="res-grid"></div>
-        <div class="res-quick-row">
-          <button id="btn-quick-chars" class="quick-link">Персонаж</button>
-          <button id="btn-quick-sprites" class="quick-link">Спрайты</button>
-          <button id="btn-quick-layouts" class="quick-link">Макеты</button>
-          <button id="btn-quick-vars" class="quick-link">Переменные</button>
-        </div>
+        <div id="res-dashboard-groups"></div>
       </section>
 
-      <!-- RESOURCE SUB-VIEW (Images, Audio, Video, Characters, Transforms, Animations, AudioEffects, Particles, SpriteSheets, Colors, Fonts, TextStyles, Layouts, Variables, Controls) -->
+      <!-- RESOURCE SUB-VIEW -->
       <section id="tab-res-sub" class="ws-tab full-tab">
         <header class="sub-header">
           <div class="sub-title-wrap">
@@ -104,28 +99,40 @@
         <div id="res-sub-body" class="sub-body"></div>
       </section>
 
-      <!-- LAYOUT VISUAL EDITOR -->
+      <!-- LAYOUT VISUAL EDITOR (v2.1 Full Interactive Drag + Complete Inspector!) -->
       <section id="tab-layout-editor" class="ws-tab full-tab">
         <header class="sub-header">
           <div class="sub-title-wrap">
             <button id="btn-lay-back" class="ic-btn-plain"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
             <h3 id="lay-ed-title">Title</h3>
           </div>
-          <div class="seg-mini">
-            <button data-lmode="edit" class="active">Редактирование</button>
-            <button data-lmode="preview">Предпросмотр</button>
+          <div class="row-gap">
+            <button id="lay-meta-btn" class="ic-btn-sm" title="Свойства макета">⚙</button>
+            <div class="seg-mini" id="lay-mode-seg">
+              <button data-lmode="edit" class="active">Правка</button>
+              <button data-lmode="preview">Превью</button>
+            </div>
           </div>
         </header>
         <div class="lay-canvas-wrap">
           <div id="lay-canvas" class="lay-canvas"></div>
+          <div class="lay-canvas-bar">
+            <label class="lay-snap-lbl"><input id="lay-snap" type="checkbox" checked> Сетка 10px</label>
+            <div class="row-gap">
+              <button id="lay-undo" class="btn-ghost-xs" title="Отменить">↺</button>
+              <button id="lay-redo" class="btn-ghost-xs" title="Повторить">↻</button>
+              <button id="lay-bg-pick" class="btn-ghost-xs">Фон</button>
+            </div>
+          </div>
         </div>
         <div class="lay-lower">
           <div class="lay-bar">
-            <strong>Элементы</strong>
+            <strong>Элементы <span id="lay-el-count" class="muted-xs"></span></strong>
             <div class="row-gap">
-              <button id="lay-up" class="ic-btn-sm">↑</button>
-              <button id="lay-down" class="ic-btn-sm">↓</button>
-              <button id="lay-add" class="ic-btn-sm">+</button>
+              <button id="lay-up" class="ic-btn-sm" title="Выше">↑</button>
+              <button id="lay-down" class="ic-btn-sm" title="Ниже">↓</button>
+              <button id="lay-add-child" class="btn-ghost-xs hidden" title="В контейнер">+ Внутрь</button>
+              <button id="lay-add" class="ic-btn-sm" title="Добавить элемент">+</button>
             </div>
           </div>
           <div id="lay-tree" class="lay-tree"></div>
@@ -139,7 +146,7 @@
           <span class="lbl">Карта сцен</span>
           <button id="btn-open-map-canvas" class="list-row-btn">
             <svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
-            <span>Карта сцен</span>
+            <span>Открыть карту сцен</span>
           </button>
           <button id="btn-audit-graph" class="list-row-btn">
             <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
@@ -150,28 +157,36 @@
         </div>
       </section>
 
-      <!-- INTERACTIVE SCENE GRAPH CANVAS (dotted grid + minimap) -->
+      <!-- INTERACTIVE SCENE GRAPH CANVAS (Pan + Pinch Zoom + Drag Nodes + Long-Press Create + Drag Link Handle!) -->
       <section id="tab-map-canvas" class="ws-tab full-tab">
         <div class="map-viewport" id="map-viewport">
-          <div class="map-canvas" id="map-canvas">
+          <div class="map-world" id="map-world">
             <svg id="map-edges" class="map-edges"></svg>
             <div id="map-nodes" class="map-nodes"></div>
           </div>
-          <!-- Minimap top-left -->
+          <!-- Hold ripple indicator for long-press scene creation -->
+          <div id="map-hold-ring" class="map-hold-ring hidden"></div>
+          <!-- Minimap top-left (tap to jump!) -->
           <div id="map-minimap" class="map-minimap">
             <div id="map-mini-nodes"></div>
             <div id="map-mini-view" class="map-mini-view"></div>
           </div>
-          <!-- Top-right menu & controls -->
+          <!-- Hint bar bottom -->
+          <div class="map-hint">Зажми пустое место — новая сцена · Тяни ● — связь · 2 пальца — зум</div>
+          <!-- Top-right controls -->
           <div class="map-controls">
-            <button id="btn-map-menu" class="ic-btn" title="Меню карты"><svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+            <button id="btn-map-menu" class="ic-btn" title="Список сцен"><svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
             <button id="btn-map-add" class="ic-btn" title="Новая сцена">+</button>
-            <button id="btn-map-fit" class="ic-btn" title="Вписать">⊞</button>
+            <button id="btn-map-zout" class="ic-btn" title="Отдалить">−</button>
+            <button id="btn-map-zin" class="ic-btn" title="Приблизить">+</button>
+            <button id="btn-map-fit" class="ic-btn" title="Вписать всё">⊞</button>
+            <button id="btn-map-auto" class="ic-btn" title="Авторасстановка">⇶</button>
           </div>
+          <div id="map-zoom-pill" class="map-zoom-pill">100%</div>
         </div>
       </section>
 
-      <!-- SPLIT-SCREEN SCENE EDITOR (RouteVN style!) -->
+      <!-- SPLIT-SCREEN SCENE EDITOR -->
       <section id="tab-scene-editor" class="ws-tab full-tab">
         <div id="se-preview-box" class="se-preview-box">
           <iframe id="se-iframe" src="player.html" title="Живое превью"></iframe>
@@ -180,7 +195,6 @@
         </div>
 
         <div id="se-lower" class="se-lower">
-          <!-- Mode A: Numbered lines list -->
           <div id="se-lines-view" class="se-pane active">
             <div class="se-section-head">
               <strong id="se-section-title">Раздел 1</strong>
@@ -192,7 +206,6 @@
             <div id="se-lines-list" class="se-lines-list"></div>
           </div>
 
-          <!-- Mode B: Action Picker / Inspector (under pinned live frame!) -->
           <div id="se-action-view" class="se-pane">
             <div class="se-crumbs">
               <button id="btn-act-back" class="crumb-link">Действия</button>
@@ -204,7 +217,6 @@
           </div>
         </div>
 
-        <!-- Secondary keyboard cursor helper bar -->
         <div id="se-cursor-bar" class="se-cursor-bar hidden">
           <button data-cur="home">|&lt;</button>
           <button data-cur="up">^</button>
@@ -217,7 +229,6 @@
           <button data-cur="paste">⎘</button>
         </div>
 
-        <!-- Sticky RouteVN edit toolbar -->
         <div class="se-toolbar">
           <button id="tb-prev" title="Предыдущее действие">&lt;</button>
           <button id="tb-up" title="Строка вверх">^</button>
@@ -280,12 +291,21 @@
               </label>
               <label>Разрешение
                 <select id="set-res">
-                  <option value="1920x1080">1920 × 1080</option>
-                  <option value="1280x720">1280 × 720</option>
+                  <option value="1920x1080">1920 × 1080 (16:9)</option>
+                  <option value="1280x720">1280 × 720 (16:9)</option>
                   <option value="1080x1920">1080 × 1920 (9:16)</option>
+                  <option value="720x1280">720 × 1280 (9:16)</option>
+                  <option value="1080x1080">1080 × 1080 (1:1)</option>
                 </select>
               </label>
             </div>
+            <label>Ориентация при запуске
+              <select id="set-ori">
+                <option value="landscape">Горизонтальная (16:9)</option>
+                <option value="portrait">Вертикальная (9:16)</option>
+                <option value="auto">Свободная (автоповорот)</option>
+              </select>
+            </label>
             <label class="toggle-line"><span>Авто-приглушать молчащих персонажей</span><input id="set-autodim" type="checkbox"></label>
             <label class="toggle-line"><span>Мягкий акцент говорящего</span><input id="set-autobounce" type="checkbox"></label>
             <label class="toggle-line"><span>Галерея CG и концовок</span><input id="set-gallery" type="checkbox"></label>
@@ -303,7 +323,7 @@
       </section>
     </main>
 
-    <!-- Bottom 4-tab Navigation (RouteVN Creator exact layout!) -->
+    <!-- Bottom 4-tab Navigation -->
     <nav class="bottom-nav" role="tablist">
       <button class="nav-btn active" data-tab="resources">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
@@ -324,13 +344,20 @@
     </nav>
   </div>
 
-  <!-- ========== FULLSCREEN LIVE PLAYER OVERLAY ========== -->
+  <!-- ========== FULLSCREEN LIVE PLAYER OVERLAY (with Rotate + Fit/90° + Live Debug!) ========== -->
   <div id="player-overlay" class="player-overlay hidden">
     <header class="po-bar">
-      <button id="po-close" class="btn-outline btn-sm">← Редактор</button>
-      <button id="po-debug-btn" class="btn-outline btn-sm">Отладчик</button>
+      <button id="po-close" class="btn-outline btn-sm">← Назад</button>
+      <div class="row-gap">
+        <button id="po-rotate" class="btn-outline btn-sm" title="Повернуть экран / сменить ориентацию">↻ Повернуть</button>
+        <button id="po-fit" class="btn-outline btn-sm" title="Режим кадра">16:9</button>
+        <button id="po-restart" class="btn-outline btn-sm" title="Заново">↺</button>
+        <button id="po-debug-btn" class="btn-outline btn-sm" title="Отладчик">DBG</button>
+      </div>
     </header>
-    <iframe id="po-iframe" src="player.html" title="Игра"></iframe>
+    <div id="po-stage-host" class="po-stage-host mode-fit">
+      <iframe id="po-iframe" src="player.html" title="Игра"></iframe>
+    </div>
     <div id="po-debug-panel" class="po-debug hidden"></div>
   </div>
 

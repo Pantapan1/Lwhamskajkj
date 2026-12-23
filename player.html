@@ -17,12 +17,14 @@
     <div id="rp-tint" class="rp-tint"></div>
     <div id="rp-sprites" class="rp-sprites"></div>
     <div id="rp-visuals" class="rp-visuals"></div>
+    <div id="rp-sheets" class="rp-sheets"></div>
     <canvas id="rp-particles" class="rp-particles"></canvas>
     <div id="rp-hotspots" class="rp-hotspots"></div>
     <div id="rp-flash" class="rp-flash"></div>
 
     <!-- Optional HUD stats pills -->
     <div id="rp-hud" class="rp-hud hidden"></div>
+    <div id="rp-toast-banner" class="rp-toast-banner hidden"></div>
 
     <!-- Splash Screen -->
     <div id="rp-splash" class="rp-splash hidden">
@@ -30,9 +32,10 @@
       <div class="rp-splash-sub">RENPOCKET ENGINE</div>
     </div>
 
-    <!-- Title Screen -->
+    <!-- Title Screen (dynamically styled from lay_title if customized!) -->
     <div id="rp-title" class="rp-title hidden">
-      <div class="rp-title-content">
+      <div id="rp-title-custom" class="rp-title-custom hidden"></div>
+      <div id="rp-title-default" class="rp-title-content">
         <h1 id="rp-title-text">Визуальная новелла</h1>
         <div class="rp-title-menu">
           <button id="rp-btn-start" class="rp-menu-btn">НАЧАТЬ</button>
@@ -57,14 +60,11 @@
         </div>
         <div id="rp-next-dot" class="rp-next-dot">▾</div>
       </div>
-      <div id="rp-quickbar" class="rp-quickbar">
-        <button data-act="back">Back</button>
-        <button data-act="skip" id="qb-skip">Skip</button>
-        <button data-act="auto" id="qb-auto">Auto</button>
-        <button data-act="save">Save</button>
-        <button data-act="menu">Option</button>
-      </div>
+      <div id="rp-quickbar" class="rp-quickbar"></div>
     </div>
+
+    <!-- Show UI toggle button (when Hide UI is tapped) -->
+    <button id="rp-unhide-btn" class="rp-unhide-btn hidden">UI</button>
 
     <!-- Text Input overlay -->
     <div id="rp-input-overlay" class="rp-modal hidden">

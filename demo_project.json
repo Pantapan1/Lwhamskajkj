@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 2.2,
   "meta": {
     "id": "demo_sunset",
     "title": "Последний рейс до заката",
@@ -1181,6 +1181,31 @@
                           "value": "тепло"
                         }
                       ]
+                    },
+                    {
+                      "id": "ch_secret",
+                      "text": "Секретный вариант (нужно доверие ≥ 1)",
+                      "action": "jump",
+                      "sceneId": "sc_rooftop",
+                      "sectionId": "sec_roof_1",
+                      "animId": "an_crossfade",
+                      "condVar": "var_trust",
+                      "condOp": ">=",
+                      "condVal": "1",
+                      "condMode": "disable",
+                      "lockHint": "Откроется при доверии ≥ 1",
+                      "mutations": [
+                        {
+                          "varId": "var_clue_sketch",
+                          "op": "=",
+                          "value": "true"
+                        },
+                        {
+                          "varId": "var_trust",
+                          "op": "+=",
+                          "value": "1"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -1254,7 +1279,50 @@
               "customName": "",
               "appendPrev": false,
               "layoutId": "lay_adv",
-              "actions": []
+              "actions": [
+                {
+                  "id": "ar_inline_if",
+                  "type": "condition",
+                  "execWhen": "enter",
+                  "logic": "AND",
+                  "rules": [
+                    {
+                      "varId": "var_trust",
+                      "op": ">=",
+                      "value": "2"
+                    }
+                  ],
+                  "thenActions": [
+                    {
+                      "id": "ai_ch",
+                      "type": "char",
+                      "charId": "char_rin",
+                      "file": "demo_char_rin_happy.png",
+                      "transformId": "tr_br"
+                    },
+                    {
+                      "id": "ai_var",
+                      "type": "varSet",
+                      "varId": "var_clue_sketch",
+                      "op": "=",
+                      "value": "true"
+                    }
+                  ],
+                  "elseActions": [
+                    {
+                      "id": "ai_ch2",
+                      "type": "char",
+                      "charId": "char_rin",
+                      "file": "demo_char_rin_think.png",
+                      "transformId": "tr_br"
+                    }
+                  ],
+                  "thenSceneId": "",
+                  "thenSectionId": "",
+                  "elseSceneId": "",
+                  "elseSectionId": ""
+                }
+              ]
             },
             {
               "id": "lr_3",
@@ -1268,9 +1336,17 @@
                 {
                   "id": "ar_cond",
                   "type": "condition",
-                  "varId": "var_trust",
-                  "op": ">=",
-                  "value": "2",
+                  "execWhen": "advance",
+                  "logic": "AND",
+                  "rules": [
+                    {
+                      "varId": "var_trust",
+                      "op": ">=",
+                      "value": "2"
+                    }
+                  ],
+                  "thenActions": [],
+                  "elseActions": [],
                   "thenSceneId": "sc_end_bright",
                   "thenSectionId": "sec_eb_1",
                   "elseSceneId": "sc_end_warm",
@@ -1446,5 +1522,61 @@
     ],
     "activeLang": "ru",
     "table": {}
-  }
+  },
+  "triggers": [
+    {
+      "id": "trig_trust_spark",
+      "name": "Искра доверия (достижение)",
+      "enabled": true,
+      "once": true,
+      "event": "varChanged",
+      "watchVarId": "var_trust",
+      "sceneId": "",
+      "logic": "AND",
+      "rules": [
+        {
+          "varId": "var_trust",
+          "op": ">=",
+          "value": "2"
+        }
+      ],
+      "actions": [
+        {
+          "id": "tsa_1",
+          "type": "toast",
+          "text": "✦ Достижение открыто: «Искра доверия»!"
+        },
+        {
+          "id": "tsa_2",
+          "type": "unlock",
+          "key": "ach_trust_spark",
+          "title": "Искра доверия",
+          "img": "demo_bg_rooftop.png"
+        },
+        {
+          "id": "tsa_3",
+          "type": "screen",
+          "mode": "flash"
+        }
+      ]
+    },
+    {
+      "id": "trig_rooftop_enter",
+      "name": "Атмосфера крыши",
+      "enabled": true,
+      "once": true,
+      "event": "sceneEnter",
+      "watchVarId": "",
+      "sceneId": "sc_rooftop",
+      "logic": "AND",
+      "rules": [],
+      "actions": [
+        {
+          "id": "tre_1",
+          "type": "toast",
+          "text": "Локация: Крыша (сумерки)"
+        }
+      ]
+    }
+  ]
 }
