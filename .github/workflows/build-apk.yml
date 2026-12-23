@@ -1,1 +1,209 @@
+name: Build RenPocket Studio & Android Runtime
 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout flat repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Install Pillow for mipmap icon resizing
+        run: python3 -m pip install --quiet pillow
+
+      - name: Reconstruct Player Template project & build runtime-android-template.apk
+        run: |
+          mkdir -p player_template/app/src/main/java/com/renpocket/player
+          mkdir -p player_template/app/src/main/res/values
+          mkdir -p player_template/app/src/main/assets/game
+
+          cp PlayerManifest.xml player_template/app/src/main/AndroidManifest.xml
+          cp PlayerMainActivity.kt player_template/app/src/main/java/com/renpocket/player/PlayerMainActivity.kt
+          cp styles.xml player_template/app/src/main/res/values/styles.xml
+          cp strings.xml player_template/app/src/main/res/values/strings.xml
+          cp parser.js player.html player.css player.js player_template/app/src/main/assets/game/
+
+          python3 - <<'PY'
+          import os
+          from PIL import Image
+          src = Image.open("app_icon.png").convert("RGBA")
+          for d, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+              p = f"player_template/app/src/main/res/{d}"
+              os.makedirs(p, exist_ok=True)
+              src.resize((sz, sz), Image.LANCZOS).save(f"{p}/ic_launcher.png")
+          PY
+
+          cat > player_template/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "RenPocketPlayerTemplate"
+          include ':app'
+          EOF
+
+          cat > player_template/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.5.0' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          EOF
+
+          cat > player_template/gradle.properties <<'EOF'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
+
+          cat > player_template/app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+          android {
+              namespace 'com.renpocket.player'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.renpocket.game.template'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = '17' }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+          }
+          EOF
+
+          cd player_template && gradle assembleDebug --no-daemon
+          cd ..
+          cp player_template/app/build/outputs/apk/debug/app-debug.apk runtime-android-template.apk
+
+      - name: Reconstruct RenPocket Studio project & embed runtime + keystore
+        run: |
+          mkdir -p studio_app/app/src/main/java/com/renpocket/studio
+          mkdir -p studio_app/app/src/main/res/values
+          mkdir -p studio_app/app/src/main/res/xml
+          mkdir -p studio_app/app/src/main/assets/studio
+          mkdir -p studio_app/app/src/main/assets/demo
+          mkdir -p studio_app/app/src/main/assets/runtimes
+
+          cp AndroidManifest.xml studio_app/app/src/main/AndroidManifest.xml
+          cp MainActivity.kt ProjectManager.kt RuntimeManager.kt AxmlPatcher.kt ApkPacker.kt DesktopExporter.kt studio_app/app/src/main/java/com/renpocket/studio/
+          cp styles.xml strings.xml studio_app/app/src/main/res/values/
+          cp file_paths.xml studio_app/app/src/main/res/xml/
+
+          cp index.html studio.css studio.js parser.js player.html player.css player.js studio_app/app/src/main/assets/studio/
+          cp demo_script.rpy demo_bg_room.png demo_bg_rooftop.png demo_char_rin_happy.png demo_char_rin_think.png app_icon.png studio_app/app/src/main/assets/studio/
+          cp demo_script.rpy demo_bg_room.png demo_bg_rooftop.png demo_char_rin_happy.png demo_char_rin_think.png app_icon.png studio_app/app/src/main/assets/demo/
+          cp runtime-android-template.apk studio_app/app/src/main/assets/runtimes/runtime-android-template.apk
+
+          keytool -genkeypair -v -keystore studio_app/app/src/main/assets/default_export.p12             -storetype PKCS12 -alias renpocket -keyalg RSA -keysize 2048 -validity 10000             -storepass renpocket -keypass renpocket             -dname "CN=RenPocket Studio,O=RenPocket,C=RU"
+
+          python3 - <<'PY'
+          import os
+          from PIL import Image
+          src = Image.open("app_icon.png").convert("RGBA")
+          for d, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+              p = f"studio_app/app/src/main/res/{d}"
+              os.makedirs(p, exist_ok=True)
+              src.resize((sz, sz), Image.LANCZOS).save(f"{p}/ic_launcher.png")
+          PY
+
+          cat > studio_app/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "RenPocketStudio"
+          include ':app'
+          EOF
+
+          cat > studio_app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.5.0' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          EOF
+
+          cat > studio_app/gradle.properties <<'EOF'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2560m
+          EOF
+
+          cat > studio_app/app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+          android {
+              namespace 'com.renpocket.studio'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.renpocket.studio'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = '17' }
+              packaging {
+                  resources {
+                      excludes += ['META-INF/*', 'META-INF/versions/**']
+                  }
+              }
+          }
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.13.1'
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'androidx.activity:activity-ktx:1.9.1'
+              implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
+              implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+              implementation 'com.android.tools.build:apksig:8.5.0'
+          }
+          EOF
+
+          cd studio_app && gradle assembleDebug --no-daemon
+          cd ..
+          cp studio_app/app/build/outputs/apk/debug/app-debug.apk RenPocketStudio.apk
+
+      - name: Upload APKs as workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RenPocket-APKs
+          path: |
+            RenPocketStudio.apk
+            runtime-android-template.apk
