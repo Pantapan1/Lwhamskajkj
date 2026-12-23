@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 
 /**
  * Lightweight standalone player activity compiled into runtime-android-template.apk.
- * Intercepts https://game.renpocket.local/* directly from APK assets/game/ to bypass CORS blocks.
+ * Intercepts requests to game.renpocket.local directly from APK assets/game/ to bypass CORS blocks.
  */
 class PlayerMainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
